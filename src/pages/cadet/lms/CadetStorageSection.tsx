@@ -3,10 +3,10 @@ import { Folder, Download, Search, HardDrive, Upload, FolderPlus, Trash2, ArrowU
 import { storageService, ApiStorageFolder, ApiStorageFile } from '../../../services/storageService';
 import { CreateFolderModal } from '../../storage/components/CreateFolderModal';
 
-import { cadetAuthService } from '../../../services/cadetAuthService';
+import { useAuth } from '../../../context/AuthContext';
 
 export const CadetStorageSection: React.FC = () => {
-  const currentUser = cadetAuthService.getCurrentUser();
+  const { user: currentUser } = useAuth();
   const isCadet = currentUser?.role === 'cadet';
   const [folders, setFolders] = useState<ApiStorageFolder[]>([]);
   const [files, setFiles] = useState<ApiStorageFile[]>([]);

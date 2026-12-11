@@ -1,36 +1,10 @@
-import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminAuthService } from '../../services/adminAuthService';
-import { cadetAuthService } from '../../services/cadetAuthService';
-import { SettingPanelLoginPage } from './SettingPanelLoginPage';
+import { useAuth } from '../../context/AuthContext';
 import { SettingPanelDashboard } from './SettingPanelDashboard';
 
-export const SettingPanelPage: React.FC = () => {
+export function SettingPanelPage() {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [isAuthenticated, setIsAuthenticated] = useState(() =>
-    adminAuthService.isAuthenticated()
-  );
-
-  const handleLoginSuccess = () => {
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    adminAuthService.logout();
-    cadetAuthService.logout();
-    setIsAuthenticated(false);
-    navigate('/');
-  };
-
-  if (!isAuthenticated) {
-    return <SettingPanelLoginPage onLoginSuccess={handleLoginSuccess} />;
-  }
-
-  return (
-    <SettingPanelDashboard
-      onLogout={handleLogout}
-      adminUsername={adminAuthService.getAdminUsername()}
-      adminRoleLabel={adminAuthService.getCurrentAdminRoleLabel()}
-    />
-  );
-};
+  if (!user) return null;
+  return <SettingPanelDashboard onLogout={() => { void logout().then(() => navigate('/')).catch(() => window.alert('Не удалось выйти. Повторите попытку.')); }} adminUsername={user.login} adminRoleLabel="Администратор" />;
+}

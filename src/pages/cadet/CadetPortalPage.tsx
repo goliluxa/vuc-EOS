@@ -3,44 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, GraduationCap, LogOut, ArrowRight, User } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
 import { BackgroundPattern } from '../../components/BackgroundPattern';
-import { cadetAuthService } from '../../services/cadetAuthService';
+import { useAuth } from '../../context/AuthContext';
 import { libraryService } from '../../services/libraryService';
-import { UserRole } from '../../types/admin';
+import { roleLabels } from '../../types/admin';
 
 export const CadetPortalPage: React.FC = () => {
   const navigate = useNavigate();
-  const currentUser = cadetAuthService.getCurrentUser();
+  const { user: currentUser, logout } = useAuth();
   const isTeacher = currentUser?.role === 'teacher';
-  const isOfficer = currentUser?.role === 'officer';
+  const isAdmin = currentUser?.role === 'admin';
 
-  React.useEffect(() => {
-    if (!currentUser) {
-      navigate('/login', { replace: true });
-    }
-  }, [currentUser, navigate]);
-
-  if (!currentUser) {
-    return null;
-  }
+  if (!currentUser) return null;
 
   const handleLogout = () => {
-    cadetAuthService.logout();
-    navigate('/');
-  };
-
-  const getRoleBadgeText = (role?: UserRole): string => {
-    switch (role) {
-      case 'cadet':
-        return 'Курсант';
-      case 'teacher':
-        return 'Преподаватель';
-      case 'officer':
-        return 'Начальник';
-      case 'admin':
-        return 'Администратор';
-      default:
-        return 'Курсант';
-    }
+    void logout().then(() => navigate('/')).catch(() => window.alert('Не удалось выйти. Повторите попытку.'));
   };
 
   return (
@@ -62,10 +38,10 @@ export const CadetPortalPage: React.FC = () => {
                   {currentUser?.fullName || 'Курсант ВУЦ'}
                 </span>
                 <span className="text-[11px] text-content-secondary leading-tight">
-                  {currentUser?.unitOrDepartment || 'Группа 141'}
+                  {currentUser.unitOrDepartment || currentUser.studyGroup || 'ИОС ВУЦ'}
                   <span className="mx-1 text-slate-300">•</span>
                   <span className="font-medium text-military-blue">
-                    {getRoleBadgeText(currentUser?.role)}
+                    {roleLabels[currentUser.role]}
                   </span>
                 </span>
               </div>
@@ -106,11 +82,11 @@ export const CadetPortalPage: React.FC = () => {
               </div>
               <div className="mb-2">
                 <h2 className="text-lg font-bold text-navy-deep group-hover:text-military-red transition-colors whitespace-nowrap">
-                  {isOfficer ? 'Кабинет руководства ВУЦ' : isTeacher ? 'Учебный процесс' : 'Учебная программа'}
+                  {isAdmin ? 'Учебный портал ВУЦ' : isTeacher ? 'Учебный процесс' : 'Учебная программа'}
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-content-secondary leading-relaxed mb-6">
-                {isOfficer
+                {isAdmin
                   ? 'Общее руководство учебным процессом, инспекция дисциплин, планирование мероприятий, облачный фонд документации и личный состав.'
                   : isTeacher
                   ? 'Управление курсами военной подготовки (ОВП, тактика, огневая), лекции, презентации, публикация тем и профиль преподавателя.'
@@ -119,7 +95,7 @@ export const CadetPortalPage: React.FC = () => {
             </div>
 
             <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-military-red group-hover:text-military-redHover transition-colors pt-3 border-t border-surface-border/60">
-              <span>{isOfficer ? 'Войти в кабинет начальника' : isTeacher ? 'Войти в портал' : 'Перейти к программе'}</span>
+              <span>{isAdmin ? 'Войти в портал' : isTeacher ? 'Войти в портал' : 'Перейти к программе'}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </div>
           </button>

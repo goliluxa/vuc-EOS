@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, Text
+from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, Text, JSON
 from sqlalchemy.orm import relationship
 from ..database import Base
 
@@ -15,6 +15,18 @@ class User(Base):
     password = Column(String(128), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     status = Column(String(32), default="active")
+    legacy_role = Column(String(32))
+    phone = Column(String(32))
+    email = Column(String(254))
+    study_group = Column(String(128))
+    platoon = Column(String(128))
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    token_digest = Column(String(64), primary_key=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=False, index=True)
 
 class Course(Base):
     __tablename__ = "courses"
@@ -27,6 +39,7 @@ class Course(Base):
     total_hours = Column(Integer, default=72)
     completed_hours = Column(Integer, default=0)
     description = Column(Text, default="")
+    sections = Column(JSON, default=list)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     lessons = relationship("Lesson", back_populates="course", cascade="all, delete-orphan")
@@ -43,6 +56,8 @@ class Lesson(Base):
     instructor = Column(String(128), default="")
     status = Column(String(32), default="published")
     scheduled_date = Column(String(32), nullable=True)
+    content = Column(JSON, default=dict)
+    archived = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     course = relationship("Course", back_populates="lessons")

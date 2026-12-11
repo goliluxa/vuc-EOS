@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Download, FileText, Presentation, BookOpen, CheckCircle } from 'lucide-react';
+import { X, Download, FileText, Presentation } from 'lucide-react';
 import { LessonMaterial } from '../../../types/cadet';
 
 interface CadetMaterialPreviewModalProps {
@@ -81,53 +81,11 @@ export const CadetMaterialPreviewModal: React.FC<CadetMaterialPreviewModalProps>
           </button>
         </div>
 
-        {/* Content Body / Preview */}
-        <div className="p-6 overflow-y-auto space-y-4 text-slate-700">
-          <div className="p-4 rounded-lg bg-blue-50/60 border border-blue-200/60 flex items-start gap-3">
-            <BookOpen className="w-5 h-5 text-military-blue shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm">
-              <span className="font-semibold text-navy-deep">
-                Официальный учебный материал ВУЦ.
-              </span>
-              <p className="text-content-secondary mt-0.5">
-                Материал проверен учебно-методическим отделом и допущен к изучению курсантами
-                в соответствии с программой военной подготовки.
-              </p>
-            </div>
-          </div>
-
-          <div className="border border-surface-border rounded-lg p-4 bg-slate-50/50 space-y-2 text-xs sm:text-sm">
-            <div className="font-bold text-navy-deep">Характеристики документа:</div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span className="text-content-secondary">Имя файла:</span>{' '}
-                <span className="font-mono font-medium text-navy-deep">{material.fileName}</span>
-              </div>
-              <div>
-                <span className="text-content-secondary">Размер:</span>{' '}
-                <span className="font-medium text-navy-deep">{material.fileSize}</span>
-              </div>
-              <div>
-                <span className="text-content-secondary">Формат:</span>{' '}
-                <span className="font-bold text-military-blue">{material.format}</span>
-              </div>
-              <div>
-                <span className="text-content-secondary">Статус проверки:</span>{' '}
-                <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                  <CheckCircle className="w-3.5 h-3.5" /> Актуален (2026/2027)
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-xs sm:text-sm leading-relaxed text-slate-600 bg-white border border-surface-border p-4 rounded-lg shadow-inner">
-            <h4 className="font-bold text-navy-deep mb-2">Аннотация к материалу:</h4>
-            <p>
-              В данном файле содержатся ключевые теоретические положения, нормативные таблицы, схемы
-              и практические рекомендации к занятию. Рекомендуется изучить материал перед началом
-              практической отработки нормативов на учебных занятиях.
-            </p>
-          </div>
+        <div className="space-y-3 overflow-y-auto p-5 text-sm text-content-secondary">
+          <p>Тема: <span className="font-medium text-navy-deep">{lessonTitle}</span></p>
+          <p className="break-all">Файл: <span className="font-medium text-navy-deep">{material.fileName}</span></p>
+          <p>Формат: {material.format}{material.fileSize && ` · ${material.fileSize}`}</p>
+          {!material.url && <p>К карточке пока не прикреплён файл или ссылка.</p>}
         </div>
 
         {/* Footer Actions */}
@@ -140,17 +98,11 @@ export const CadetMaterialPreviewModal: React.FC<CadetMaterialPreviewModalProps>
             Закрыть
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              onDownload(material);
-              onClose();
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-military-blue hover:bg-navy-deep rounded-md shadow-xs transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span>Скачать оригинал ({material.fileSize})</span>
-          </button>
+          {material.url && (
+            <button type="button" onClick={() => onDownload(material)} className="inline-flex min-h-9 items-center gap-2 rounded-md bg-military-blue px-3 text-xs font-bold text-white">
+              <Download className="h-4 w-4" aria-hidden="true" /> Открыть материал
+            </button>
+          )}
         </div>
       </div>
     </div>

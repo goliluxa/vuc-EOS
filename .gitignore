@@ -23,6 +23,8 @@ dist-ssr
 *.local
 storage_data/
 *.db
+__pycache__/
+.venv/
 *.tsbuildinfo
 
 # Environment variables

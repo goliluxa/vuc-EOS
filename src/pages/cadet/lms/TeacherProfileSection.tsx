@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { User, Key, CheckCircle, BookMarked, Users } from 'lucide-react';
+import React from 'react';
+import { ChangePasswordForm } from './ChangePasswordForm';
+import { User, BookMarked, Users } from 'lucide-react';
 import { CadetSessionUser } from '../../../types/cadet';
 
 interface TeacherProfileSectionProps {
@@ -11,21 +12,7 @@ export const TeacherProfileSection: React.FC<TeacherProfileSectionProps> = ({
   user,
   onNavigateToCourses,
 }) => {
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [isPasswordChanged, setIsPasswordChanged] = useState(false);
-
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword.trim().length >= 4) {
-      setIsPasswordChanged(true);
-      setOldPassword('');
-      setNewPassword('');
-      setTimeout(() => setIsPasswordChanged(false), 4000);
-    }
-  };
-
-  return (
+return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in pb-12">
       {/* 1. Главная карточка преподавателя */}
       <div className="bg-white border border-surface-border rounded-xl p-5 sm:p-6 shadow-xs">
@@ -141,60 +128,7 @@ export const TeacherProfileSection: React.FC<TeacherProfileSectionProps> = ({
         </div>
       </div>
 
-      {/* 4. Безопасность учетной записи преподавателя */}
-      <div className="bg-white border border-surface-border rounded-xl p-5 sm:p-6 shadow-xs">
-        <div className="flex items-center gap-2 mb-3">
-          <Key className="w-5 h-5 text-navy-deep" />
-          <h3 className="font-bold text-sm text-navy-deep">Безопасность учетной записи преподавателя</h3>
-        </div>
-        <p className="text-xs text-slate-500 mb-4">
-          Служебная безопасность: пароль используется для доступа к ведомостям и публикациям материалов.
-        </p>
-
-        {isPasswordChanged && (
-          <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Служебный пароль успешно изменен.</span>
-          </div>
-        )}
-
-        <form onSubmit={handlePasswordSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-              Текущий пароль
-            </label>
-            <input
-              type="password"
-              required
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:border-military-blue"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-              Новый пароль
-            </label>
-            <input
-              type="password"
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Новый пароль"
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:border-military-blue"
-            />
-          </div>
-          <div className="flex items-end">
-            <button
-              type="submit"
-              className="w-full py-2 px-4 text-xs font-semibold text-white bg-military-blue hover:bg-navy-deep rounded-lg transition-colors shadow-2xs"
-            >
-              Обновить пароль
-            </button>
-          </div>
-        </form>
-      </div>
+      <ChangePasswordForm />
     </div>
   );
 };

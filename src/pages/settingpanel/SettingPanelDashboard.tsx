@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Users, LogOut, Shield, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
 import { UsersTable } from './components/UsersTable';
 import { CreateUserModal } from './components/CreateUserModal';
 import { userStorageService } from '../../services/userStorageService';
-import { CreateUserPayload } from '../../types/admin';
+import { errorMessage } from '../../services/api';
+import { CreateUserPayload, ManagedUser } from '../../types/admin';
 
 interface SettingPanelDashboardProps {
   onLogout: () => void;
@@ -19,24 +20,31 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
   adminRoleLabel,
 }) => {
   const [activeTab] = useState<'users'>('users');
-  const [users, setUsers] = useState(() => userStorageService.getUsers());
+  const [users, setUsers] = useState<ManagedUser[]>([]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [issue, setIssue] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    void userStorageService.getUsers(controller.signal).then(setUsers).catch((error: unknown) => {
+      if (!controller.signal.aborted) setIssue(errorMessage(error));
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
-  const handleCreateUser = (payload: CreateUserPayload) => {
-    userStorageService.createUser(payload);
-    setUsers(userStorageService.getUsers());
+  const handleCreateUser = async (payload: CreateUserPayload) => {
+    const created = await userStorageService.createUser(payload);
+    setUsers((previous) => [...previous, created]);
   };
 
-  const handleDeleteUser = (id: string) => {
-    userStorageService.deleteUser(id);
-    setUsers(userStorageService.getUsers());
+  const handleSuspendUser = async (id: string) => {
+    await userStorageService.suspendUser(id);
+    setUsers((previous) => previous.map((user) => user.id === id ? { ...user, status: 'suspended' } : user));
   };
 
-  const handleResetUsers = () => {
-    if (window.confirm('Сбросить список пользователей к стандартным демонстрационным данным?')) {
-      const reset = userStorageService.resetToDefaults();
-      setUsers(reset);
-    }
+  const handleAssignment = async (id: string, group: string, platoon: string) => {
+    const updated = await userStorageService.updateAssignment(id, group, platoon);
+    setUsers((previous) => previous.map((user) => user.id === id ? updated : user));
   };
 
   return (
@@ -73,7 +81,7 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
                 <span>Управление пользователями</span>
               </div>
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
-                {users.filter((u) => u.role !== 'admin').length}
+                {users.length}
               </span>
             </button>
 
@@ -125,12 +133,13 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
         {/* Main Content Area */}
         <main className="flex-1 px-4 sm:px-6 py-5 max-w-7xl w-full mx-auto space-y-6">
         <div className="animate-fade-in">
-            <UsersTable
+            {issue && <p role="alert" className="mb-3 text-military-red">{issue}</p>}
+            {loading ? <p role="status">Загружаем пользователей…</p> : <UsersTable
               users={users}
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
-              onDeleteUser={handleDeleteUser}
-              onResetUsers={handleResetUsers}
-            />
+              onSuspendUser={handleSuspendUser}
+              onSaveAssignment={handleAssignment}
+            />}
         </div>
       </main>
       </div>

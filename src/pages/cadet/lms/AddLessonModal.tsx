@@ -1,261 +1,89 @@
-import React, { useState } from 'react';
-import { X, Plus, FileText, Upload, Clock, HelpCircle, CheckCircle2 } from 'lucide-react';
-import { LessonMaterial, QuizQuestion } from '../../../types/cadet';
+import { FormEvent, useState } from 'react';
+import { X } from 'lucide-react';
+import { CourseLesson, CourseSection } from '../../../types/cadet';
+import { errorMessage } from '../../../services/api';
 
 interface AddLessonModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddLesson: (data: {
-    title: string;
-    description: string;
-    hours: number;
-    instructor: string;
-    status: 'published' | 'draft' | 'scheduled';
-    scheduledDate?: string;
-    materials: LessonMaterial[];
-    questions?: QuizQuestion[];
-  }) => void;
+  onAddLesson: (data: Omit<CourseLesson, 'id' | 'number'>) => Promise<void>;
   instructorName: string;
+  sections: CourseSection[];
 }
 
-export const AddLessonModal: React.FC<AddLessonModalProps> = ({
-  isOpen,
-  onClose,
-  onAddLesson,
-  instructorName,
-}) => {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [hours, setHours] = useState(4);
-  const [status, setStatus] = useState<'published' | 'draft' | 'scheduled'>('published');
-  const [scheduledDate, setScheduledDate] = useState('2026-11-21');
-  const [questions, setQuestions] = useState<QuizQuestion[]>([
-    {
-      id: 'q-1',
-      question: 'Каков порядок выполнения норматива?',
-      options: ['По команде командира', 'Самостоятельно', 'В произвольном порядке'],
-      correctOptionIndex: 0,
-    },
-  ]);
-  const [materials, setMaterials] = useState<LessonMaterial[]>([
-    {
-      id: 'm-new-1',
-      title: 'Презентация к занятию (лекционные слайды)',
-      type: 'presentation',
-      fileName: 'Лекционные_материалы.pptx',
-      fileSize: '12.4 МБ',
-      format: 'PPTX',
-    },
-  ]);
+const field = 'w-full rounded-lg border border-surface-border px-3 py-2 text-sm text-content-primary';
 
+export function AddLessonModal({ isOpen, onClose, onAddLesson, instructorName, sections }: AddLessonModalProps) {
+  const [status, setStatus] = useState<NonNullable<CourseLesson['status']>>('published');
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState('');
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    onAddLesson({
-      title: title.trim(),
-      description: description.trim(),
-      hours,
-      instructor: instructorName,
-      status,
-      scheduledDate: status === 'scheduled' ? scheduledDate : undefined,
-      materials,
-      questions,
-    });
-    onClose();
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const value = (key: string) => String(values.get(key) ?? '').trim();
+    setPending(true);
+    setIssue('');
+    try {
+      await onAddLesson({
+        title: value('title'), description: value('description'), hours: Number(value('hours')),
+        instructor: value('instructor'), sectionId: value('sectionId') || undefined,
+        status, scheduledDate: value('scheduledDate') || undefined, materials: [],
+      });
+      setStatus('published');
+      onClose();
+    } catch (error) {
+      setIssue(errorMessage(error));
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-deep/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white border border-surface-border rounded-xl shadow-2xl max-w-lg w-full p-6 animate-slide-up space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-surface-border">
-          <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-military-blue" />
-            <h3 className="font-bold text-base text-navy-deep">
-              Добавить занятие в курс
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <div role="dialog" aria-modal="true" aria-labelledby="add-topic-title" className="fixed inset-0 z-50 grid place-items-center bg-navy-deep/60 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-surface-border bg-white p-5 shadow-xl" onKeyDown={(event) => {
+        if (event.key === 'Escape' && !pending) onClose();
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'));
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="add-topic-title" className="font-bold text-navy-deep">Добавить тему</h2>
+          <button type="button" disabled={pending} onClick={onClose} aria-label="Закрыть" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-slate-100"><X className="h-5 w-5" /></button>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Тема занятия <span className="text-military-red">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Например: Порядок развертывания командно-штабной машины"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-military-blue text-xs"
-            />
+        <form onSubmit={save} className="space-y-3">
+          {issue && <p role="alert" className="text-sm text-military-red">{issue}</p>}
+          <label className="grid gap-1 text-sm font-medium">Название темы<input autoFocus name="title" required maxLength={255} className={field} /></label>
+          <div className="grid gap-1 text-sm font-medium">
+            <label htmlFor="lesson-section">Раздел</label>
+            <select id="lesson-section" name="sectionId" className={field}>
+              <option value="">Темы дисциплины</option>
+              {sections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
+            </select>
           </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Краткий конспект / описание темы
-            </label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Основные положения, изучаемые вопросы и учебные цели..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-military-blue text-xs"
-            />
+          <label className="grid gap-1 text-sm font-medium">Описание<textarea name="description" rows={3} maxLength={12000} className={field} /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm font-medium">Преподаватель<input name="instructor" defaultValue={instructorName} maxLength={128} className={field} /></label>
+            <label className="grid gap-1 text-sm font-medium">Академические часы<input name="hours" type="number" defaultValue={4} min={1} max={500} required className={field} /></label>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Академические часы
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-military-blue text-xs"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Режим доступа курсантам
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as any)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-military-blue text-xs"
-              >
-                <option value="published">Опубликовано (доступно)</option>
-                <option value="scheduled">По расписанию пары</option>
-                <option value="draft">Черновик (скрыто)</option>
-              </select>
-            </div>
+          <div className="grid gap-1 text-sm font-medium">
+            <label htmlFor="lesson-access">Доступ</label>
+            <select id="lesson-access" value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className={field}>
+              <option value="published">Опубликовано</option>
+              <option value="draft">Черновик</option>
+              <option value="scheduled">По расписанию</option>
+            </select>
           </div>
-
-          {status === 'scheduled' && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>Дата открытия занятия:</span>
-              </div>
-              <input
-                type="date"
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
-                className="px-2 py-1 bg-white border border-amber-300 rounded text-xs outline-none"
-              />
-            </div>
-          )}
-
-          {/* Прикрепленные файлы */}
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
-                <span>Контрольные вопросы ({questions.length})</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuestions((prev) => [
-                    ...prev,
-                    {
-                      id: `q-${Date.now()}`,
-                      question: 'Новый контрольный вопрос...',
-                      options: ['Вариант А (верный)', 'Вариант Б', 'Вариант В'],
-                      correctOptionIndex: 0,
-                    },
-                  ]);
-                }}
-                className="inline-flex items-center gap-1 text-[11px] text-military-blue hover:underline font-semibold cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Добавить вопрос</span>
-              </button>
-            </div>
-            <div className="space-y-1.5">
-              {questions.map((q, qIdx) => (
-                <div key={q.id} className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
-                  <div className="font-semibold text-slate-800">
-                    {qIdx + 1}. {q.question}
-                  </div>
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Верный ответ: {q.options[q.correctOptionIndex]}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-slate-100">
-            <div className="flex justify-between items-center mb-2">
-              <span className="font-bold text-slate-700 uppercase tracking-wider">Прикреплённые материалы ({materials.length})</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setMaterials((prev) => [
-                    ...prev,
-                    {
-                      id: `m-user-${Date.now()}`,
-                      title: 'Методическое пособие (PDF)',
-                      type: 'manual',
-                      fileName: 'Методические_указания.pdf',
-                      fileSize: '3.1 МБ',
-                      format: 'PDF',
-                    },
-                  ]);
-                }}
-                className="inline-flex items-center gap-1 text-[11px] text-military-blue hover:underline font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Добавить файл</span>
-              </button>
-            </div>
-            <div className="space-y-1.5">
-              {materials.map((m) => (
-                <div key={m.id} className="p-2 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
-                  <div className="flex items-center gap-2 truncate">
-                    <Upload className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="font-medium text-slate-700 truncate">{m.fileName}</span>
-                    <span className="text-[10px] text-slate-400">({m.fileSize})</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
-                    {m.format}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-surface-border flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 font-semibold"
-            >
-              Отмена
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 bg-military-blue hover:bg-navy-deep text-white rounded-lg font-semibold shadow-2xs"
-            >
-              Сохранить тему
-            </button>
-          </div>
+          {status === 'scheduled' && <label className="grid gap-1 text-sm font-medium">Дата открытия<input name="scheduledDate" type="date" required className={field} /></label>}
+          <button type="submit" disabled={pending} className="min-h-11 rounded-lg bg-military-blue px-4 text-sm font-semibold text-white disabled:opacity-60">{pending ? 'Сохраняем…' : 'Сохранить тему'}</button>
         </form>
       </div>
     </div>
   );
-};
+}

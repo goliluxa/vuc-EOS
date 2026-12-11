@@ -2,54 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from ..database import get_db
-from ..models import User, Course, Lesson, Event
+from ..models import Course, Event
 from ..schemas import entities as schemas
+from ..services.auth import require_staff
 
 router = APIRouter(prefix="/api", tags=["Core"])
 
-@router.post("/auth/login")
-def login(payload: schemas.UserLoginPayload, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.login == payload.login.strip().toLowerCase() if hasattr(str, 'toLowerCase') else User.login == payload.login.strip().lower()).first()
-    if not user or user.password != payload.password.strip():
-        raise HTTPException(status_code=401, detail="Неверный логин или пароль")
-    return {
-        "success": True,
-        "user": {
-            "id": user.id,
-            "login": user.login,
-            "fullName": user.full_name,
-            "role": user.role,
-            "unitOrDepartment": user.unit_or_department,
-        }
-    }
-
-@router.get("/users", response_model=List[schemas.UserOut])
-def list_users(db: Session = Depends(get_db)):
-    return db.query(User).filter(User.role != "admin").all()
-
-@router.post("/users", response_model=schemas.UserOut)
-def create_user(payload: schemas.UserCreatePayload, db: Session = Depends(get_db)):
-    clean_login = payload.login.strip().lower()
-    existing = db.query(User).filter(User.login == clean_login).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Пользователь с таким логином уже существует")
-    new_u = User(
-        login=clean_login,
-        full_name=payload.full_name.strip(),
-        role=payload.role,
-        unit_or_department=payload.unit_or_department.strip(),
-        password=payload.password.strip()
-    )
-    db.add(new_u)
-    db.commit()
-    db.refresh(new_u)
-    return new_u
-
-@router.get("/courses", response_model=List[schemas.CourseOut])
+@router.get("/courses", response_model=List[schemas.CourseOut], dependencies=[Depends(require_staff)])
 def list_courses(db: Session = Depends(get_db)):
     return db.query(Course).all()
 
-@router.post("/courses", response_model=schemas.CourseOut)
+@router.post("/courses", response_model=schemas.CourseOut, dependencies=[Depends(require_staff)])
 def create_course(payload: schemas.CourseCreate, db: Session = Depends(get_db)):
     clean_code = payload.code.strip().upper()
     existing = db.query(Course).filter(Course.code == clean_code).first()
@@ -68,11 +31,11 @@ def create_course(payload: schemas.CourseCreate, db: Session = Depends(get_db)):
     db.refresh(c)
     return c
 
-@router.get("/events", response_model=List[schemas.EventOut])
+@router.get("/events", response_model=List[schemas.EventOut], dependencies=[Depends(require_staff)])
 def list_events(db: Session = Depends(get_db)):
     return db.query(Event).all()
 
-@router.post("/events", response_model=schemas.EventOut)
+@router.post("/events", response_model=schemas.EventOut, dependencies=[Depends(require_staff)])
 def create_event(payload: schemas.EventCreate, db: Session = Depends(get_db)):
     ev = Event(
         title=payload.title.strip(),

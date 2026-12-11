@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { errorMessage } from '../../../services/api';
 import { X, BookPlus } from 'lucide-react';
 
 interface CreateCourseModalProps {
@@ -11,7 +12,7 @@ interface CreateCourseModalProps {
     instructor: string;
     description: string;
     totalHours: number;
-  }) => void;
+  }) => Promise<void>;
   defaultInstructor?: string;
 }
 
@@ -21,6 +22,8 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
   onCreateCourse,
   defaultInstructor = 'Преподаватель',
 }) => {
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState('');
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [department, setDepartment] = useState('Военная подготовка');
@@ -30,18 +33,25 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim() || !title.trim()) return;
-    onCreateCourse({
-      code: code.trim(),
-      title: title.trim(),
-      department: department.trim() || 'Военная подготовка',
-      instructor: instructor.trim() || defaultInstructor,
-      totalHours: Number(totalHours) || 72,
-      description: description.trim(),
-    });
-    onClose();
+    if (pending || !code.trim() || !title.trim()) return;
+    setPending(true);
+    setIssue('');
+    try {
+      await onCreateCourse({
+        code: code.trim(), title: title.trim(), department: department.trim(),
+        instructor: instructor.trim() || defaultInstructor, totalHours, description: description.trim(),
+      });
+      setCode('');
+      setTitle('');
+      setDescription('');
+      onClose();
+    } catch (error) {
+      setIssue(errorMessage(error));
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -64,6 +74,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+          {issue && <p role="alert" className="text-military-red">{issue}</p>}
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -157,6 +168,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
             </button>
             <button
               type="submit"
+              disabled={pending}
               className="px-4 py-2 bg-military-blue hover:bg-navy-deep text-white rounded-lg font-semibold shadow-2xs cursor-pointer"
             >
               Создать курс

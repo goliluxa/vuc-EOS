@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Folder, Download, Search, HardDrive, LogOut, Upload, FolderPlus, User, Trash2 } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
-import { cadetAuthService } from '../../services/cadetAuthService';
+import { useAuth } from '../../context/AuthContext';
 import { CreateFolderModal } from './components/CreateFolderModal';
 
 interface StorageItem {
@@ -28,7 +28,7 @@ const INITIAL_ITEMS: StorageItem[] = [
 
 export const StoragePage: React.FC = () => {
   const navigate = useNavigate();
-  const currentUser = cadetAuthService.getCurrentUser();
+  const { user: currentUser, logout } = useAuth();
   const [items, setItems] = useState<StorageItem[]>(INITIAL_ITEMS);
   const [search, setSearch] = useState('');
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
@@ -36,8 +36,7 @@ export const StoragePage: React.FC = () => {
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
 
   const handleLogout = () => {
-    cadetAuthService.logout();
-    navigate('/');
+    void logout().then(() => navigate('/')).catch(() => window.alert('Не удалось выйти. Повторите попытку.'));
   };
 
   const handleCreateFolder = () => {

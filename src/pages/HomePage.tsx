@@ -1,19 +1,27 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { BackgroundPattern } from '../components/BackgroundPattern';
+import { ArrowRight, BookOpen, ExternalLink, Globe, Send, Users } from 'lucide-react';
+import { libraryService } from '../services/libraryService';
+
+const resources = [
+  { title: 'Официальный сайт ВУЦ', url: 'https://vuc.chuvsu.ru/', icon: Globe },
+  { title: 'ВКонтакте', url: 'https://vk.com/club228363763', icon: Users },
+  { title: 'Telegram', url: 'https://t.me/mtc_at_csu', icon: Send },
+  { title: 'Электронная библиотека', url: libraryService.getLibraryUrl(), icon: BookOpen },
+];
 
 export const HomePage: React.FC = () => {
   return (
-    <div className="relative min-h-screen flex flex-col justify-between bg-surface-bg text-content-primary overflow-x-hidden animate-fade-in">
-      <BackgroundPattern />
+    <div className="relative isolate min-h-screen flex flex-col justify-between bg-surface-bg text-content-primary">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center bg-[url('/images/vuc-building.jpg')]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-surface-bg via-surface-bg/95 to-surface-bg/70" />
 
       {/* Top spacer (header logo removed per user request) */}
       <div className="w-full pt-6 sm:pt-10" aria-hidden="true" />
 
       {/* Main Single-Screen Hero Section - Left Aligned */}
       <main className="flex-1 flex items-center py-6 sm:py-10 lg:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end lg:gap-16">
           <div className="max-w-2xl text-left flex flex-col items-start animate-slide-up">
             {/* Overline Badge with pulsing indicator */}
             <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 bg-white border border-slate-200/90 rounded-full shadow-xs mb-4 sm:mb-6 max-w-full">
@@ -21,7 +29,7 @@ export const HomePage: React.FC = () => {
                 className="w-2 h-2 rounded-full bg-military-red animate-pulse-glow shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-[9.5px] sm:text-[11px] font-bold tracking-wider sm:tracking-widest uppercase text-navy-brand whitespace-nowrap">
+              <span className="text-[10px] sm:text-[11px] font-bold tracking-wider sm:tracking-widest uppercase text-navy-brand">
                 ИНФОРМАЦИОННАЯ ОБРАЗОВАТЕЛЬНАЯ СИСТЕМА
               </span>
             </div>
@@ -60,6 +68,20 @@ export const HomePage: React.FC = () => {
               </Link>
             </div>
           </div>
+          <nav aria-labelledby="resources-heading" className="rounded-xl border border-surface-border bg-white/90 p-3.5 shadow-sm backdrop-blur-md">
+            <h2 id="resources-heading" className="px-2 pb-2 text-sm font-bold text-navy-deep">Ресурсы ВУЦ</h2>
+            <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
+              {resources.map(({ title, url, icon: Icon }) => (
+                <li key={title} className="min-w-0">
+                  <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${title} (откроется в новой вкладке)`} className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-semibold text-navy-deep hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-military-blue">
+                    <Icon className="h-4 w-4 shrink-0 text-military-blue" aria-hidden="true" />
+                    <span className="flex-1">{title}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-content-secondary" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </main>
 

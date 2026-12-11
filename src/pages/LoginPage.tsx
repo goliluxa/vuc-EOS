@@ -1,35 +1,35 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { BackgroundPattern } from '../components/BackgroundPattern';
-import { cadetAuthService } from '../services/cadetAuthService';
+import { useAuth } from '../context/AuthContext';
+import { errorMessage as requestError } from '../services/api';
 
 export const LoginPage: React.FC = () => {
-  const navigate = useNavigate();
+  const auth = useAuth();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [pending, setPending] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pending) return;
     setErrorMessage(null);
-
-    const result = cadetAuthService.loginUser(login, password);
-    if (result.success && result.user) {
-      if (result.user.role === 'admin') {
-        navigate('/settingpanel');
-      } else {
-        navigate('/portal');
-      }
-      return;
+    setPending(true);
+    try {
+      await auth.login(login, password);
+    } catch (error) {
+      setErrorMessage(requestError(error));
+    } finally {
+      setPending(false);
     }
-
-    setErrorMessage(
-      result.error || 'Неверный логин или пароль. Проверьте правильность введённых данных.'
-    );
   };
+
+  if (auth.user) return <Navigate to={auth.user.role === 'admin' ? '/settingpanel' : '/portal'} replace />;
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-surface-bg text-content-primary overflow-x-hidden animate-fade-in">
@@ -138,79 +138,18 @@ export const LoginPage: React.FC = () => {
             <div className="pt-2">
               <button
                 type="submit"
+                disabled={pending || auth.checking}
                 className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-military-red hover:bg-military-redHover active:bg-red-800 rounded-md transition-colors duration-150 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-military-red focus-visible:ring-offset-2"
               >
-                Войти
+                {pending ? 'Вход…' : 'Войти'}
               </button>
             </div>
 
-            <div className="pt-3 border-t border-surface-border">
-              <p className="text-[11px] text-content-secondary mb-2 text-center font-medium">
-                Быстрый вход для тестирования:
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogin('smirnov_av');
-                    setPassword('cadet_pass_141');
-                    setErrorMessage(null);
-                  }}
-                  className="px-2 py-2 bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-military-blue border border-slate-200 rounded text-center transition-colors font-semibold flex flex-col items-center justify-center focus:outline-none focus:ring-1 focus:ring-military-blue"
-                  title="Курсант: smirnov_av / cadet_pass_141"
-                >
-                  <span className="text-xs">Курсант</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogin('kovalev_ds');
-                    setPassword('teach_vuc_2024');
-                    setErrorMessage(null);
-                  }}
-                  className="px-2 py-2 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 rounded text-center transition-colors font-semibold flex flex-col items-center justify-center focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                  title="Преподаватель: kovalev_ds / teach_vuc_2024"
-                >
-                  <span className="text-xs">Преподаватель</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogin('petrova_es');
-                    setPassword('methodist_vuc');
-                    setErrorMessage(null);
-                  }}
-                  className="px-2 py-2 bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 rounded text-center transition-colors font-semibold flex flex-col items-center justify-center focus:outline-none focus:ring-1 focus:ring-indigo-600"
-                  title="Методист: petrova_es / methodist_vuc"
-                >
-                  <span className="text-xs">Методист</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogin('semenov_ip');
-                    setPassword('deputy_semenov');
-                    setErrorMessage(null);
-                  }}
-                  className="px-2 py-2 bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 rounded text-center transition-colors font-semibold flex flex-col items-center justify-center focus:outline-none focus:ring-1 focus:ring-sky-600"
-                  title="Зам. начальника: semenov_ip / deputy_semenov"
-                >
-                  <span className="text-xs">Зам. начальника</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLogin('morozov_vn');
-                    setPassword('officer_morozov');
-                    setErrorMessage(null);
-                  }}
-                  className="col-span-2 sm:col-span-1 px-2 py-2 bg-slate-50 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200 rounded text-center transition-colors font-semibold flex flex-col items-center justify-center focus:outline-none focus:ring-1 focus:ring-purple-600"
-                  title="Начальник: morozov_vn / officer_morozov"
-                >
-                  <span className="text-xs">Начальник ВУЦ</span>
-                </button>
-              </div>
-            </div>
+            <ul aria-label="Роли пользователей" className="flex flex-wrap justify-center gap-x-3 gap-y-1 pt-3 border-t border-surface-border text-xs text-content-secondary">
+              <li>Курсант</li>
+              <li>Преподаватель</li>
+              <li>Администратор</li>
+            </ul>
           </form>
         </div>
       </main>

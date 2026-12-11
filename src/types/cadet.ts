@@ -7,6 +7,10 @@ export interface CadetSessionUser {
   role: UserRole;
   unitOrDepartment: string; // e.g. "Взвод 141 (Связь)", "Кафедра ОВП", "Учебная часть"
   militaryRank?: string; // e.g. "Курсант", "Преподаватель", "Начальник", "Администратор"
+  phone: string | null;
+  email: string | null;
+  studyGroup: string | null;
+  platoon: string | null;
 }
 
 export interface LessonMaterial {
