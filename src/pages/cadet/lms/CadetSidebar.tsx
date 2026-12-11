@@ -18,9 +18,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
 }) => {
   const { logoUrl } = useSiteSettings();
   const isCadet = userRole === 'cadet';
-  const isMethodist = userRole === 'methodist';
-  const isDeputy = userRole === 'deputy';
-  const isOfficer = userRole === 'officer';
+  const isAdmin = userRole === 'admin';
 
   return (
     <aside className="h-full w-64 bg-white border-r border-surface-border flex flex-col justify-between select-none">
@@ -62,14 +60,14 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
                   ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
                   : 'text-content-primary hover:bg-slate-100 font-medium'
               }`}
-              title="Расписание занятий"
+              title="Учебная деятельность"
             >
               <Calendar
                 className={`w-4 h-4 shrink-0 ${
                   activeSection === 'schedule' ? 'text-military-blue' : 'text-slate-500'
                 }`}
               />
-              <span>Расписание занятий</span>
+              <span>Учебная деятельность</span>
             </button>
           )}
 
@@ -135,7 +133,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
           )}
 
           {/* 3. Профиль */}
-          {isOfficer && (
+          {isAdmin && (
             <button
               type="button"
               onClick={() => onSelectSection('personnel')}
@@ -172,8 +170,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
             <span>Профиль</span>
           </button>
 
-          {/* 4. Мероприятия (В разработке - Disabled / Gray) */}
-          {(isCadet || isMethodist || isDeputy || isOfficer) && (
+          {!isCadet && (
           <button
             type="button"
             onClick={() => onSelectSection('events')}

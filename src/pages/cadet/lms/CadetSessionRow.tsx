@@ -63,11 +63,11 @@ export const CadetSessionRow: React.FC<CadetSessionRowProps> = ({
         <div className="lg:w-60 shrink-0 flex flex-col justify-center gap-1.5 text-xs sm:text-sm">
           <div className="flex items-center gap-2 font-medium text-slate-800">
             <MapPin className="w-4 h-4 text-military-blue shrink-0" />
-            <span className="truncate">{session.classroom}</span>
+            <span className="break-words">{session.classroom}</span>
           </div>
           <div className="flex items-center gap-2 text-slate-600">
             <User className="w-4 h-4 text-slate-400 shrink-0" />
-            <span className="truncate">{session.instructor}</span>
+            <span className="break-words">{session.instructor}</span>
           </div>
         </div>
       </div>

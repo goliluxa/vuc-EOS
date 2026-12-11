@@ -5,11 +5,13 @@ import { CadetCourseHero } from './CadetCourseHero';
 import { CadetLessonItem } from './CadetLessonItem';
 import { CadetMaterialPreviewModal } from './CadetMaterialPreviewModal';
 import { AddLessonModal } from './AddLessonModal';
-import { courseService } from '../../../services/courseService';
+import { errorMessage } from '../../../services/api';
+import { courseService, groupCourseLessons, openMaterial } from '../../../services/courseService';
 
 interface CadetCourseDetailProps {
   course: CadetCourse;
   onBack: () => void;
+  onCourseChange: (course: CadetCourse) => void;
   isTeacher?: boolean;
   instructorName?: string;
 }
@@ -17,10 +19,14 @@ interface CadetCourseDetailProps {
 export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
   course,
   onBack,
+  onCourseChange,
   isTeacher = false,
   instructorName = 'Преподаватель',
 }) => {
-  const [currentCourse, setCurrentCourse] = useState<CadetCourse>(course);
+  const currentCourse = course;
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState('');
+  const [materialForTopic, setMaterialForTopic] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [expandedLessonId, setExpandedLessonId] = useState<string>(
@@ -37,13 +43,6 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
     0
   );
 
-  const handleDownload = (material: LessonMaterial) => {
-    setActionNotice(`Файл «${material.fileName}» (${material.fileSize}) подготовлен к загрузке.`);
-    setTimeout(() => {
-      setActionNotice(null);
-    }, 4000);
-  };
-
   const handleToggleAll = () => {
     if (expandedLessonId) {
       setExpandedLessonId('');
@@ -52,32 +51,38 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
     }
   };
 
-  const handleAddSection = () => {
-    const title = window.prompt('Название нового раздела (модуля):');
-    if (title && title.trim()) {
-      courseService.addSectionToCourse(currentCourse.id, title.trim());
-      const updated = courseService.getCourseById(currentCourse.id);
-      if (updated) setCurrentCourse(updated);
-      setActionNotice(`Раздел «${title.trim()}» успешно добавлен.`);
-      setTimeout(() => setActionNotice(null), 3000);
+  const mutate = async (action: () => Promise<CadetCourse>, notice?: string) => {
+    setPending(true);
+    setIssue('');
+    try {
+      const updated = await action();
+      onCourseChange(updated);
+      if (notice) setActionNotice(notice);
+      return updated;
+    } catch (error) {
+      setIssue(errorMessage(error));
+      throw error;
+    } finally {
+      setPending(false);
     }
   };
 
+  const handleAddSection = () => {
+    const title = window.prompt('Название нового раздела')?.trim();
+    if (title && !pending) void mutate(() => courseService.addSectionToCourse(course.id, title), 'Раздел добавлен.').catch(() => undefined);
+  };
+
   const handleDeleteLesson = (lessonId: string, lessonTitle: string) => {
-    if (window.confirm(`Удалить занятие «${lessonTitle}»?`)) {
-      courseService.deleteLessonFromCourse(currentCourse.id, lessonId);
-      const updated = courseService.getCourseById(currentCourse.id);
-      if (updated) setCurrentCourse(updated);
-      setActionNotice(`Занятие «${lessonTitle}» удалено.`);
-      setTimeout(() => setActionNotice(null), 3000);
+    if (!pending && window.confirm(`Архивировать тему «${lessonTitle}»?`)) {
+      void mutate(() => courseService.archiveLesson(course.id, lessonId), 'Тема перенесена в архив.').catch(() => undefined);
     }
   };
 
   const handleMoveLesson = (lessonId: string, direction: 'up' | 'down') => {
-    courseService.moveLesson(currentCourse.id, lessonId, direction);
-    const updated = courseService.getCourseById(currentCourse.id);
-    if (updated) setCurrentCourse(updated);
+    if (!pending) void mutate(() => courseService.moveLesson(course.id, lessonId, direction)).catch(() => undefined);
   };
+
+  const groups = groupCourseLessons(course);
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -114,6 +119,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
         totalMaterials={totalMaterials}
       />
 
+      {issue && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-military-red">{issue}</p>}
       {/* Action Notification Toast */}
       {actionNotice && (
         <div
@@ -146,7 +152,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             {isTeacher && (
               <>
                 <button
@@ -167,6 +173,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
                   <button
                     type="button"
                     onClick={handleAddSection}
+                    disabled={pending}
                     className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-md transition-colors"
                     title="Добавить модуль/раздел"
                   >
@@ -178,6 +185,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
+                disabled={pending}
                 className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white bg-military-blue hover:bg-navy-deep rounded-md transition-colors shadow-2xs"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -202,21 +210,20 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
 
         {/* Lessons List */}
         <div className="space-y-3">
-          {currentCourse.lessons.map((lesson, idx) => (
+          {groups.map((section) => (
+            <section key={section.id} className="space-y-2">
+              <h3 className="text-sm font-bold text-navy-deep">{section.title}</h3>
+              {!section.lessons.length && <p className="text-sm text-content-secondary">В разделе пока нет тем.</p>}
+              {section.lessons.map((lesson, idx) => (
             <div key={lesson.id} className="relative group/edit">
             <CadetLessonItem
               lesson={lesson}
               isTeacher={isEditMode}
               onStatusChange={(newStatus) => {
-                courseService.updateLessonStatus(currentCourse.id, lesson.id, newStatus);
-                setCurrentCourse((prev) => ({
-                  ...prev,
-                  lessons: prev.lessons.map((l) =>
-                    l.id === lesson.id ? { ...l, status: newStatus } : l
-                  ),
-                }));
-                setActionNotice(`Статус занятия «${lesson.title}» изменен на «${newStatus === 'published' ? 'Открыто' : newStatus === 'scheduled' ? 'По расписанию' : 'Черновик'}»`);
-                setTimeout(() => setActionNotice(null), 3000);
+                if (pending) return;
+                const scheduledDate = newStatus === 'scheduled' ? window.prompt('Дата открытия темы (ГГГГ-ММ-ДД)', /^\\d{4}-\\d{2}-\\d{2}$/.test(lesson.scheduledDate ?? '') ? lesson.scheduledDate : '')?.trim() : undefined;
+                if (newStatus === 'scheduled' && !scheduledDate) return;
+                void mutate(() => courseService.updateLessonStatus(course.id, lesson.id, newStatus, scheduledDate), 'Доступ к теме обновлён.').catch(() => undefined);
               }}
               isExpanded={lesson.id === expandedLessonId}
               onToggleExpand={() =>
@@ -227,13 +234,13 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
               onPreviewMaterial={(material, lessonTitle) =>
                 setPreviewMaterial({ material, lessonTitle })
               }
-              onDownloadMaterial={handleDownload}
+              onDownloadMaterial={openMaterial}
             />
             {isEditMode && (
-              <div className="absolute right-12 top-3.5 z-10 hidden sm:flex items-center gap-1 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-lg p-0.5 shadow-xs">
+              <div className="mt-1 flex flex-wrap items-center gap-2 px-2">
                 <button
                   type="button"
-                  disabled={idx === 0}
+                  disabled={pending || idx === 0}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleMoveLesson(lesson.id, 'up');
@@ -245,7 +252,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={idx === currentCourse.lessons.length - 1}
+                  disabled={pending || idx === section.lessons.length - 1}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleMoveLesson(lesson.id, 'down');
@@ -262,13 +269,34 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
                     handleDeleteLesson(lesson.id, lesson.title);
                   }}
                   className="p-1 text-slate-400 hover:text-military-red ml-0.5"
-                  title="Удалить занятие"
+                  disabled={pending}
+                  title="Архивировать тему"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
+                <button type="button" disabled={pending} onClick={() => setMaterialForTopic(lesson.id)} className="min-h-9 text-xs font-semibold text-military-blue underline">Добавить материал</button>
               </div>
             )}
+            {materialForTopic === lesson.id && (
+              <form className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-surface-border bg-slate-50 p-3" onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const title = String(data.get('title') ?? '').trim();
+                const url = String(data.get('url') ?? '').trim();
+                if (pending || !title || !url) return;
+                void mutate(() => courseService.addMaterial(course.id, lesson.id, {
+                  id: crypto.randomUUID(), title, url, type: 'document', format: 'LINK', fileName: title, fileSize: '',
+                }), 'Материал добавлен.').then(() => setMaterialForTopic(null)).catch(() => undefined);
+              }}>
+                <label className="grid w-full gap-1 text-xs sm:w-auto">Название материала<input autoFocus name="title" required maxLength={255} className="rounded-md border border-surface-border px-2 py-2 text-sm" /></label>
+                <label className="grid w-full gap-1 text-xs sm:w-auto">Ссылка на материал<input name="url" type="url" required maxLength={2048} className="rounded-md border border-surface-border px-2 py-2 text-sm" /></label>
+                <button type="submit" disabled={pending} className="min-h-9 rounded-md bg-military-blue px-3 text-xs text-white">Сохранить ссылку</button>
+                <button type="button" disabled={pending} onClick={() => setMaterialForTopic(null)} className="min-h-9 px-2 text-xs underline">Отмена</button>
+              </form>
+            )}
             </div>
+              ))}
+            </section>
           ))}
         </div>
       </div>
@@ -285,7 +313,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
         </button>
 
         <div className="text-xs text-content-secondary font-medium">
-          Всего тем в дисциплине: <span className="font-bold text-navy-deep">{course.lessons.length}</span> (108 акад. часов)
+          Всего тем в дисциплине: <span className="font-bold text-navy-deep">{course.lessons.length}</span> ({course.totalHours} акад. часов)
         </div>
       </div>
 
@@ -295,7 +323,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
           material={previewMaterial.material}
           lessonTitle={previewMaterial.lessonTitle}
           onClose={() => setPreviewMaterial(null)}
-          onDownload={handleDownload}
+          onDownload={openMaterial}
         />
       )}
 
@@ -305,15 +333,11 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
           instructorName={instructorName}
-          onAddLesson={(lessonData) => {
-            const newLesson = courseService.addLessonToCourse(currentCourse.id, lessonData);
-            setCurrentCourse((prev) => ({
-              ...prev,
-              lessons: [...prev.lessons, newLesson],
-            }));
-            setExpandedLessonId(newLesson.id);
-            setActionNotice(`Занятие «${newLesson.title}» успешно создано и сохранено!`);
-            setTimeout(() => setActionNotice(null), 4000);
+          sections={course.sections ?? []}
+          onAddLesson={async (lessonData) => {
+            const updated = await mutate(() => courseService.addLessonToCourse(course.id, lessonData), 'Тема сохранена.');
+            const newLesson = updated.lessons.find((item) => !course.lessons.some((previous) => previous.id === item.id));
+            if (newLesson) setExpandedLessonId(newLesson.id);
           }}
         />
       )}

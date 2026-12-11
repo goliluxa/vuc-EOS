@@ -1,159 +1,51 @@
+import { apiRequest } from './api';
+import { roleLabels, UserRole } from '../types/admin';
 import { CadetSessionUser } from '../types/cadet';
-import { UserRole } from '../types/admin';
-import { userStorageService } from './userStorageService';
 
-const SESSION_USER_KEY = 'vuc_cadet_session_user';
-const ADMIN_SESSION_KEY = 'vuc_admin_auth_session';
-const CURRENT_ADMIN_KEY = 'vuc_current_admin_user';
+export interface UserDto {
+  id: string;
+  login: string;
+  full_name: string;
+  role: UserRole;
+  unit_or_department: string;
+  study_group: string | null;
+  platoon: string | null;
+  created_at: string | null;
+  status: 'active' | 'suspended';
+}
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  cadet: 'Курсант',
-  teacher: 'Преподаватель',
-  officer: 'Начальник',
-  methodist: 'Методист',
-  deputy: 'Зам. начальника',
-  admin: 'Администратор',
-};
+type SessionDto = UserDto & { phone: string | null; email: string | null };
+export type ProfileInput = { fullName: string; phone: string; email: string };
+
+function fromSession(user: SessionDto): CadetSessionUser {
+  return {
+    id: user.id, login: user.login, fullName: user.full_name, role: user.role,
+    unitOrDepartment: user.unit_or_department, militaryRank: roleLabels[user.role],
+    studyGroup: user.study_group, platoon: user.platoon, phone: user.phone, email: user.email,
+  };
+}
 
 export const cadetAuthService = {
-  getCurrentCadet(): CadetSessionUser | null {
-    return this.getCurrentUser();
+  async getCurrentUser(signal?: AbortSignal) {
+    return fromSession(await apiRequest<SessionDto>('/auth/me', { signal, cache: 'no-store' }));
   },
-
-  getCurrentUser(): CadetSessionUser | null {
-    try {
-      const raw = sessionStorage.getItem(SESSION_USER_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
+  async login(login: string, password: string) {
+    const response = await apiRequest<{ user: SessionDto }>('/auth/login', {
+      method: 'POST', body: JSON.stringify({ login: login.trim(), password }),
+    });
+    return fromSession(response.user);
   },
-
-  isAuthenticated(): boolean {
-    return this.getCurrentUser() !== null;
+  async updateProfile({ fullName, phone, email }: ProfileInput) {
+    return fromSession(await apiRequest<SessionDto>('/auth/me', {
+      method: 'PATCH', body: JSON.stringify({ full_name: fullName, phone, email }),
+    }));
   },
-
-  loginUser(
-    loginInput: string,
-    passwordInput: string
-  ): { success: boolean; user?: CadetSessionUser; error?: string } {
-    // Clear previous sessions to prevent role or name contamination
-    this.logout();
-
-    const cleanLogin = loginInput.trim().toLowerCase();
-    const cleanPass = passwordInput.trim();
-
-    // Attempt asynchronous API sync in background
-    fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ login: cleanLogin, password: cleanPass })
-    }).catch(() => {});
-
-    const users = userStorageService.getUsers();
-
-    const found = users.find(
-      (u) => u.login.toLowerCase() === cleanLogin
-    );
-
-    // Support master admin credentials
-    const isMasterAdmin =
-      cleanLogin === 'goliluha' && cleanPass === 'P17133p17133';
-
-    if (!found && !isMasterAdmin) {
-      return {
-        success: false,
-        error: 'Пользователь с указанным логином не найден. Проверьте правильность ввода.',
-      };
-    }
-
-    if (found) {
-      const isPasswordValid =
-        found.password === cleanPass ||
-        (found.role === 'admin' && cleanPass === 'P17133p17133');
-
-      if (!isPasswordValid) {
-        return {
-          success: false,
-          error: 'Неверный пароль. Проверьте правильность введённых данных.',
-        };
-      }
-
-      const sessionUser: CadetSessionUser = {
-        id: found.id,
-        login: found.login,
-        fullName: found.fullName,
-        role: found.role,
-        unitOrDepartment: found.unitOrDepartment,
-        militaryRank: ROLE_LABELS[found.role] || 'Пользователь',
-      };
-
-      try {
-        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(sessionUser));
-        if (found.role === 'admin' || found.role === 'officer') {
-          sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-          sessionStorage.setItem(CURRENT_ADMIN_KEY, JSON.stringify(sessionUser));
-        }
-      } catch {
-        // Ignore storage errors
-      }
-
-      return { success: true, user: sessionUser };
-    }
-
-    if (isMasterAdmin) {
-      const adminUser: CadetSessionUser = {
-        id: 'usr-admin-master',
-        login: 'goliluha',
-        fullName: 'Администратор системы (Главный профиль)',
-        role: 'admin',
-        unitOrDepartment: 'Администрация ИОС ВУЦ',
-        militaryRank: 'Администратор',
-      };
-      try {
-        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(adminUser));
-        sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-        sessionStorage.setItem(CURRENT_ADMIN_KEY, JSON.stringify(adminUser));
-      } catch {
-        // Ignore storage errors
-      }
-      return { success: true, user: adminUser };
-    }
-
-    return { success: false, error: 'Ошибка авторизации.' };
+  changePassword(current: string, next: string) {
+    return apiRequest<void>('/auth/password', {
+      method: 'PATCH', body: JSON.stringify({ current_password: current, new_password: next }),
+    });
   },
-
-  loginCadet(
-    loginInput: string,
-    passwordInput: string
-  ): { success: boolean; user?: CadetSessionUser; error?: string } {
-    return this.loginUser(loginInput, passwordInput);
-  },
-
-  setManualSession(user: CadetSessionUser): void {
-    try {
-      sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
-      if (user.role === 'admin' || user.role === 'officer') {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-        sessionStorage.setItem(CURRENT_ADMIN_KEY, JSON.stringify(user));
-      }
-    } catch {
-      // Ignore
-    }
-  },
-
-  logout(): void {
-    try {
-      sessionStorage.removeItem(SESSION_USER_KEY);
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      sessionStorage.removeItem(CURRENT_ADMIN_KEY);
-    } catch {
-      // Ignore
-    }
-  },
-
-  logoutCadet(): void {
-    this.logout();
+  logout() {
+    return apiRequest<void>('/auth/logout', { method: 'POST' });
   },
 };

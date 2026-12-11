@@ -1,4 +1,5 @@
-export type UserRole = 'cadet' | 'teacher' | 'officer' | 'methodist' | 'deputy' | 'admin';
+export const roleLabels = { cadet: 'Курсант', teacher: 'Преподаватель', admin: 'Администратор' } as const;
+export type UserRole = keyof typeof roleLabels;
 
 export interface ManagedUser {
   id: string;
@@ -6,12 +7,13 @@ export interface ManagedUser {
   fullName: string;
   role: UserRole;
   unitOrDepartment: string;
-  password: string;
-  createdAt: string;
+  createdAt: string | null;
   status: 'active' | 'suspended';
+  studyGroup: string | null;
+  platoon: string | null;
 }
 
-export type CreateUserPayload = Omit<ManagedUser, 'id' | 'createdAt' | 'status'>;
+export type CreateUserPayload = Omit<ManagedUser, 'id' | 'createdAt' | 'status'> & { password: string };
 
 export interface SiteSettings {
   customLogoUrl: string | null;

@@ -1,47 +1,27 @@
+import os
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from .models import User, Course, Lesson, Event, Grade
+from .models import User, Event
+from .services.catalog import seed_catalog
+from .services.auth import hash_password
+
 
 def seed_initial_data(db: Session):
-    if db.query(User).count() == 0:
-        initial_users = [
-            User(id="usr-1", login="smirnov_av", full_name="Смирнов Алексей Владимирович", role="cadet", unit_or_department="Группа 141 (Связь)", password="cadet_pass_141"),
-            User(id="usr-2", login="kovalev_ds", full_name="Майор Ковалёв Дмитрий Сергеевич", role="teacher", unit_or_department="Военная подготовка", password="teach_vuc_2024"),
-            User(id="usr-3", login="morozov_vn", full_name="Подполковник Морозов Виктор Николаевич", role="officer", unit_or_department="Учебная часть ВУЦ", password="officer_morozov"),
-            User(id="usr-5", login="petrova_es", full_name="Петрова Елена Сергеевна", role="methodist", unit_or_department="Учебно-методический отдел", password="methodist_vuc"),
-            User(id="usr-6", login="semenov_ip", full_name="Подполковник Семёнов Игорь Павлович", role="deputy", unit_or_department="Учебная часть ВУЦ", password="deputy_semenov"),
-            User(id="usr-4", login="goliluha", full_name="Администратор системы", role="admin", unit_or_department="Администрация ИОС ВУЦ", password="P17133p17133"),
-        ]
-        db.add_all(initial_users)
+    admin_login = os.getenv("ADMIN_LOGIN", "").strip().lower()
+    admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
+    if admin_login and not db.scalar(select(User).where(User.role == "admin")):
+        if len(admin_password) < 8:
+            raise ValueError("ADMIN_PASSWORD must contain at least eight characters")
+        admin = db.scalar(select(User).where(User.login == admin_login))
+        if admin is not None:
+            raise ValueError("ADMIN_LOGIN is already assigned to an existing account")
+        db.add(User(
+            login=admin_login, full_name="Администратор ИОС ВУЦ", role="admin",
+            unit_or_department="", password=hash_password(admin_password),
+        ))
         db.commit()
 
-    if db.query(Course).count() == 0:
-        c1 = Course(
-            id="course-ovp",
-            code="ОВП-101",
-            title="Общая военная подготовка",
-            department="Военная подготовка",
-            instructor="Майор Ковалёв Д. С.",
-            total_hours=72,
-            completed_hours=24,
-            description="Изучение нормативно-правовых основ военной службы, общевоинских уставов ВС РФ и субординации."
-        )
-        c2 = Course(
-            id="course-ognevaya",
-            code="ОГН-201",
-            title="Огневая подготовка",
-            department="Огневая подготовка",
-            instructor="Подполковник Морозов В. Н.",
-            total_hours=64,
-            completed_hours=16,
-            description="Материальная часть стрелкового оружия, баллистика, меры безопасности и практическая стрельба из АК-74М."
-        )
-        db.add_all([c1, c2])
-        db.commit()
-
-        l1 = Lesson(id="ovp-1", course_id="course-ovp", number=1, title="Организационная структура Вооруженных Сил РФ", description="Виды и рода войск ВС РФ, воинские звания и знаки различия.", hours=4, instructor="Майор Ковалёв Д. С.", status="published")
-        l2 = Lesson(id="ovp-2", course_id="course-ovp", number=2, title="Общевоинские уставы ВС РФ", description="Устав внутренней службы ВС РФ, обязанности военнослужащих и суточный наряд.", hours=4, instructor="Майор Ковалёв Д. С.", status="scheduled", scheduled_date="14 ноября 2026")
-        db.add_all([l1, l2])
-        db.commit()
+    seed_catalog(db)
 
     if db.query(Event).count() == 0:
         evs = [

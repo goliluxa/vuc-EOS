@@ -1,245 +1,92 @@
-import React, { useState } from 'react';
-import { Users, UserPlus, Search, Trash2, Eye, EyeOff, RotateCcw } from 'lucide-react';
-import { ManagedUser, UserRole } from '../../../types/admin';
+import { useState } from 'react';
+import { Search, UserPlus } from 'lucide-react';
+import { ManagedUser, roleLabels, UserRole } from '../../../types/admin';
+import { errorMessage } from '../../../services/api';
 
 interface UsersTableProps {
   users: ManagedUser[];
   onOpenCreateModal: () => void;
-  onDeleteUser: (id: string) => void;
-  onResetUsers: () => void;
+  onSuspendUser: (id: string) => Promise<void>;
+  onSaveAssignment: (id: string, group: string, platoon: string) => Promise<void>;
 }
 
-export const UsersTable: React.FC<UsersTableProps> = ({
-  users,
-  onOpenCreateModal,
-  onDeleteUser,
-  onResetUsers,
-}) => {
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
-  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
+export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssignment }: UsersTableProps) {
+  const [query, setQuery] = useState('');
+  const [role, setRole] = useState('all');
+  const [assignment, setAssignment] = useState<{ id: string; group: string; platoon: string } | null>(null);
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState('');
+  const search = query.trim().toLocaleLowerCase('ru');
+  const filtered = users.filter((user) =>
+    (role === 'all' || user.role === role) &&
+    `${user.fullName} ${user.login}`.toLocaleLowerCase('ru').includes(search),
+  );
 
-  const togglePasswordVisibility = (id: string) => {
-    setVisiblePasswords((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  // Hidden role: System admin should never be displayed in the users management table
-  const visibleUsers = users.filter((u) => u.role !== 'admin');
-
-  const filteredUsers = visibleUsers.filter((u) => {
-    const matchesSearch =
-      u.fullName.toLowerCase().includes(search.toLowerCase()) ||
-      u.login.toLowerCase().includes(search.toLowerCase()) ||
-      u.unitOrDepartment.toLowerCase().includes(search.toLowerCase());
-
-    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-
-    return matchesSearch && matchesRole;
-  });
-
-  const getRoleBadge = (role: UserRole) => {
-    switch (role) {
-      case 'cadet':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-military-blue border border-blue-200">
-            Курсант
-          </span>
-        );
-      case 'teacher':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Преподаватель
-          </span>
-        );
-      case 'officer':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-            Начальник ВУЦ
-          </span>
-        );
-      case 'methodist':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            Методист
-          </span>
-        );
-      case 'deputy':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-            Зам. начальника
-          </span>
-        );
-      case 'admin':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-            Администратор
-          </span>
-        );
-    }
+  const run = async (action: () => Promise<void>) => {
+    if (pending) return;
+    setIssue('');
+    setPending(true);
+    try { await action(); } catch (error) { setIssue(errorMessage(error)); } finally { setPending(false); }
   };
 
   return (
-    <div className="bg-white border border-surface-border rounded-xl shadow-xs p-5 sm:p-6 space-y-4">
-      {/* Top Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-surface-border">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-blue-50 text-military-blue flex items-center justify-center shrink-0 font-bold border border-blue-200/60">
-            <Users className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-navy-deep leading-snug">
-                Пользователи и аккаунты
-              </h2>
-              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-surface-bg border border-surface-border text-navy-deep">
-                {filteredUsers.length}
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-content-secondary">
-              Управление учётными записями курсантов, преподавателей и администрации
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={onResetUsers}
-            title="Сбросить список к начальным демо-данным"
-            className="p-2 text-content-secondary hover:text-navy-deep border border-surface-border rounded-lg hover:bg-surface-bg transition-colors"
-            aria-label="Сбросить список пользователей"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenCreateModal}
-            className="inline-flex items-center gap-2 py-2 px-3.5 text-xs sm:text-sm font-semibold text-white bg-military-blue hover:bg-navy-deep rounded-lg transition-colors shadow-2xs cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" aria-hidden="true" />
-            <span>Создать пользователя</span>
-          </button>
-        </div>
+    <section className="rounded-lg border border-surface-border bg-white">
+      <div className="flex flex-wrap items-center gap-2 p-4 border-b border-surface-border">
+        <h2 className="mr-auto text-base font-bold text-navy-deep">Пользователи</h2>
+        <button type="button" onClick={onOpenCreateModal} className="inline-flex items-center gap-2 rounded-md bg-military-red px-3 py-2 text-sm font-semibold text-white">
+          <UserPlus className="h-4 w-4" aria-hidden="true" /> Создать пользователя
+        </button>
+        <label className="flex w-full items-center gap-2 sm:w-auto">
+          <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <input aria-label="Поиск пользователей" placeholder="ФИО или логин" value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 rounded-md border border-surface-border px-3 py-2 text-sm" />
+        </label>
+        <select aria-label="Роль" value={role} onChange={(event) => setRole(event.target.value)} className="rounded-md border border-surface-border px-3 py-2 text-sm">
+          <option value="all">Все роли</option>
+          {(Object.keys(roleLabels) as UserRole[]).map((value) => <option key={value} value={value}>{roleLabels[value]}</option>)}
+        </select>
       </div>
-
-      {/* Filters & Search */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-content-secondary/60" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Поиск по ФИО, логину или группе..."
-            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm text-content-primary bg-white border border-surface-border rounded-lg placeholder:text-content-secondary/50 focus:border-military-blue focus:ring-1 focus:ring-military-blue outline-none"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 overflow-x-auto pb-1 sm:pb-0">
-          {(['all', 'cadet', 'teacher', 'methodist', 'deputy', 'officer'] as const).map((r) => {
-            const labels = {
-              all: 'Все',
-              cadet: 'Курсанты',
-              teacher: 'Преподаватели',
-              methodist: 'Методисты',
-              deputy: 'Зам. начальника',
-              officer: 'Начальник ВУЦ',
-            };
-            const active = roleFilter === r;
-            return (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRoleFilter(r)}
-                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'bg-military-blue text-white border-military-blue'
-                    : 'bg-white text-content-secondary border-surface-border hover:bg-surface-bg'
-                }`}
-              >
-                {labels[r]}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto border border-surface-border rounded-xl">
-        <table className="w-full text-left text-xs sm:text-sm">
-          <thead className="bg-surface-bg/80 border-b border-surface-border text-content-secondary uppercase text-[11px] font-semibold tracking-wider">
-            <tr>
-              <th className="px-4 py-3">ФИО / Пользователь</th>
-              <th className="px-4 py-3">Логин</th>
-              <th className="px-4 py-3">Роль</th>
-              <th className="px-4 py-3">Пароль</th>
-              <th className="px-4 py-3 text-right">Действия</th>
-            </tr>
+      {issue && <p role="alert" className="px-4 py-2 text-sm text-military-red">{issue}</p>}
+      {assignment && (
+        <form className="flex flex-wrap items-end gap-3 border-b border-surface-border p-4" onSubmit={(event) => {
+          event.preventDefault();
+          void run(async () => { await onSaveAssignment(assignment.id, assignment.group, assignment.platoon); setAssignment(null); });
+        }}>
+          <label className="grid gap-1 text-sm">Учебная группа
+            <input maxLength={128} value={assignment.group} onChange={(event) => setAssignment({ ...assignment, group: event.target.value })} className="rounded-md border border-surface-border px-2 py-1.5" />
+          </label>
+          <label className="grid gap-1 text-sm">Учебный взвод
+            <input maxLength={128} value={assignment.platoon} onChange={(event) => setAssignment({ ...assignment, platoon: event.target.value })} className="rounded-md border border-surface-border px-2 py-1.5" />
+          </label>
+          <button type="submit" disabled={pending} className="rounded-md bg-military-blue px-3 py-2 text-sm text-white">Сохранить</button>
+          <button type="button" disabled={pending} onClick={() => setAssignment(null)} className="px-2 py-2 text-sm underline">Отмена</button>
+        </form>
+      )}
+      <div className="overflow-x-auto" role="region" aria-label="Список пользователей" tabIndex={0}>
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-content-secondary">
+            <tr>{['ФИО', 'Логин', 'Роль', 'Группа / взвод', 'Действия'].map((title) => <th key={title} scope="col" className="px-4 py-3">{title}</th>)}</tr>
           </thead>
-          <tbody className="divide-y divide-surface-border bg-white">
-            {filteredUsers.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-content-secondary">
-                  Пользователи не найдены. Попробуйте изменить параметры поиска.
+          <tbody>
+            {filtered.map((user) => (
+              <tr key={user.id} className="border-t border-surface-border">
+                <th scope="row" className="px-4 py-3 text-navy-deep">{user.fullName}</th>
+                <td className="px-4 py-3">{user.login}</td>
+                <td className="px-4 py-3">{roleLabels[user.role]}</td>
+                <td className="px-4 py-3">{[user.studyGroup, user.platoon].filter(Boolean).join(' / ') || '—'}</td>
+                <td className="px-4 py-3">
+                  {user.role === 'cadet' && <button type="button" disabled={pending} onClick={() => setAssignment({ id: user.id, group: user.studyGroup ?? '', platoon: user.platoon ?? '' })} className="mr-3 text-military-blue underline">Назначить</button>}
+                  {user.status === 'suspended' ? 'Заблокирован' : user.role !== 'admin' && (
+                    <button type="button" disabled={pending} onClick={() => {
+                      if (window.confirm(`Заблокировать доступ для «${user.login}»?`)) void run(() => onSuspendUser(user.id));
+                    }} className="text-military-red underline">Заблокировать</button>
+                  )}
                 </td>
               </tr>
-            ) : (
-              filteredUsers.map((u) => {
-                const isPassVisible = Boolean(visiblePasswords[u.id]);
-                return (
-                  <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3 font-medium text-navy-deep">
-                      {u.fullName}
-                    </td>
-                    <td className="px-4 py-3 text-content-secondary font-mono text-xs">
-                      {u.login}
-                    </td>
-                    <td className="px-4 py-3">{getRoleBadge(u.role)}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-content-secondary">
-                      <div className="flex items-center gap-2">
-                        <span>{isPassVisible ? u.password : '••••••••'}</span>
-                        <button
-                          type="button"
-                          onClick={() => togglePasswordVisibility(u.id)}
-                          className="text-content-secondary/70 hover:text-navy-deep p-0.5"
-                          title={isPassVisible ? 'Скрыть пароль' : 'Показать пароль'}
-                        >
-                          {isPassVisible ? (
-                            <EyeOff className="w-3.5 h-3.5" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {u.role !== 'admin' ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`Удалить пользователя «${u.fullName}»?`)) {
-                              onDeleteUser(u.id);
-                            }
-                          }}
-                          className="text-content-secondary/70 hover:text-military-red p-1 rounded transition-colors"
-                          title="Удалить аккаунт"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-content-secondary/50 italic">
-                          Главный
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
+            ))}
+            {!filtered.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-content-secondary">Пользователи не найдены</td></tr>}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
-};
+}

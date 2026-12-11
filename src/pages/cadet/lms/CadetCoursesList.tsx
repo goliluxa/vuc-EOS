@@ -7,17 +7,18 @@ import { courseService } from '../../../services/courseService';
 interface CadetCoursesListProps {
   courses: CadetCourse[];
   onSelectCourse: (courseId: string) => void;
+  onCourseCreated: (course: CadetCourse) => void;
   isTeacher?: boolean;
   instructorName?: string;
 }
 
 export const CadetCoursesList: React.FC<CadetCoursesListProps> = ({
-  courses: initialCourses,
+  courses: courseList,
   onSelectCourse,
+  onCourseCreated,
   isTeacher = false,
   instructorName = 'Преподаватель',
 }) => {
-  const [courseList, setCourseList] = useState<CadetCourse[]>(initialCourses);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   return (
@@ -106,9 +107,9 @@ export const CadetCoursesList: React.FC<CadetCoursesListProps> = ({
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         defaultInstructor={instructorName}
-        onCreateCourse={(data) => {
-          const newC = courseService.createCourse(data);
-          setCourseList((prev) => [...prev, newC]);
+        onCreateCourse={async (data) => {
+          const newC = await courseService.createCourse(data);
+          onCourseCreated(newC);
           onSelectCourse(newC.id);
         }}
       />

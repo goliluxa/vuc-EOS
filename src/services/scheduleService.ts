@@ -127,7 +127,9 @@ const SEMESTER_DATES_PLATOON_142 = [
 
 export const scheduleService = {
   getSemesterSchedule(platoonName: string): ScheduleDay[] {
-    const isSaturday = platoonName.includes('142') || platoonName.includes('Командный');
+    const number = platoonName.match(/\b(141|142)\b/)?.[0];
+    if (!number) return [];
+    const isSaturday = number === '142';
     const dayOfWeek = isSaturday ? 'Суббота' : 'Понедельник';
     const datesList = isSaturday ? SEMESTER_DATES_PLATOON_142 : SEMESTER_DATES_PLATOON_141;
 
@@ -153,11 +155,10 @@ export const scheduleService = {
     return this.getSemesterSchedule(platoonName);
   },
 
-  // Determines the nearest upcoming training day relative to current date (defaults to 2026-10-14 in current context)
-  getNearestUpcomingDay(days: ScheduleDay[], referenceIso: string = '2026-10-14'): ScheduleDay {
-    if (!days.length) {
-      throw new Error('Schedule days list cannot be empty');
-    }
+  getNearestUpcomingDay(
+    days: ScheduleDay[],
+    referenceIso = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' }).format(new Date()),
+  ): ScheduleDay | undefined {
     // Find the first training day on or after referenceIso
     const upcoming = days.find((d) => (d.isoDate || '') >= referenceIso);
     if (upcoming) {

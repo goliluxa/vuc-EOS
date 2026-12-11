@@ -63,8 +63,7 @@ export const CadetMaterialCard: React.FC<CadetMaterialCardProps> = ({
             <span className="font-mono text-slate-600 truncate max-w-[200px] sm:max-w-none">
               {material.fileName}
             </span>
-            <span>•</span>
-            <span className="font-medium text-slate-700">{material.fileSize}</span>
+            {material.fileSize && <span className="font-medium text-slate-700">{material.fileSize}</span>}
             <span
               className={`px-1.5 py-0.2 rounded text-[10px] font-bold border uppercase tracking-wider ${getFormatBadgeStyle(
                 material.format
@@ -87,15 +86,12 @@ export const CadetMaterialCard: React.FC<CadetMaterialCardProps> = ({
           <span>Просмотр</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onDownload(material)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-military-blue hover:bg-navy-deep rounded-md shadow-xs transition-colors"
-          title={`Скачать файл «${material.fileName}»`}
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Скачать</span>
-        </button>
+        {material.url ? (
+          <button type="button" onClick={() => onDownload(material)} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-military-blue px-3 text-xs font-bold text-white hover:bg-navy-deep">
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Открыть материал</span>
+          </button>
+        ) : <span className="text-xs text-content-secondary">Файл не прикреплён</span>}
       </div>
     </div>
   );

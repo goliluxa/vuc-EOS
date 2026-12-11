@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { CadetSidebar, CadetLmsSection } from './CadetSidebar';
 import { CadetTopbar } from './CadetTopbar';
 import { CadetScheduleSection } from './CadetScheduleSection';
@@ -9,57 +9,36 @@ import { TeacherProfileSection } from './TeacherProfileSection';
 import { CadetEventsSection } from './CadetEventsSection';
 import { CadetStorageSection } from './CadetStorageSection';
 import { CadetZachetkaSection } from './CadetZachetkaSection';
-import { UsersTable } from '../../settingpanel/components/UsersTable';
-import { CreateUserModal } from '../../settingpanel/components/CreateUserModal';
-import { userStorageService } from '../../../services/userStorageService';
-import { cadetAuthService } from '../../../services/cadetAuthService';
-import { courseService } from '../../../services/courseService';
+import { useAuth } from '../../../context/AuthContext';
 
 export const CadetLmsPage: React.FC = () => {
   const navigate = useNavigate();
-  const currentCadet = cadetAuthService.getCurrentCadet();
+  const { user: currentCadet, logout } = useAuth();
   const isTeacher = currentCadet?.role === 'teacher';
-  const isMethodist = currentCadet?.role === 'methodist';
-  const isDeputy = currentCadet?.role === 'deputy';
-  const isOfficer = currentCadet?.role === 'officer';
   const isCadet = currentCadet?.role === 'cadet';
-  const canManageCourses = isTeacher || isMethodist || isDeputy || isOfficer;
+  const isAdmin = currentCadet?.role === 'admin';
+  const canManageCourses = isTeacher || isAdmin;
 
-  const [activeSection, setActiveSection] = useState<CadetLmsSection>(() =>
-    isCadet ? 'schedule' : 'courses'
-  );
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const section = params.get('section');
+  const sections: CadetLmsSection[] = isCadet
+    ? ['schedule', 'courses', 'grades', 'profile']
+    : ['courses', 'grades', 'storage', 'profile', 'events', 'personnel'];
+  const activeSection = sections.find((item) => item === section) ?? (isCadet ? 'schedule' : 'courses');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [users, setUsers] = useState(() => userStorageService.getUsers());
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
-  const selectedCourse = selectedCourseId
-    ? courseService.getCourseById(selectedCourseId)
-    : null;
 
   const handleLogout = () => {
-    cadetAuthService.logoutCadet();
-    navigate('/');
+    void logout().then(() => navigate('/')).catch(() => window.alert('Не удалось выйти. Повторите попытку.'));
   };
 
-  const handleSelectSection = (sec: CadetLmsSection) => {
-    if (isCadet && sec === 'storage') {
-      setActiveSection('schedule');
-      return;
-    }
-    setActiveSection(sec);
-    if (sec === 'courses') {
-      setSelectedCourseId(null);
-    }
+  const handleSelectSection = (section: CadetLmsSection) => {
+    if (sections.includes(section)) setParams({ section });
   };
 
   const getSectionTitle = () => {
-    if (activeSection === 'courses' && selectedCourse) {
-      return selectedCourse.title;
-    }
     switch (activeSection) {
       case 'schedule':
-        return 'Расписание учебного военного дня';
+        return 'Учебная деятельность';
       case 'courses':
         return 'Курсы военной подготовки';
       case 'grades':
@@ -67,7 +46,7 @@ export const CadetLmsPage: React.FC = () => {
       case 'storage':
         return 'Облачное файловое хранилище ВУЦ';
       case 'profile':
-        return isDeputy ? 'Профиль заместителя начальника ВУЦ' : isTeacher ? 'Личный профиль преподавателя' : isMethodist ? 'Профиль методиста учебной части' : 'Личный профиль курсанта';
+        return isCadet ? 'Личный профиль курсанта' : 'Личный профиль преподавателя';
       case 'events':
         return 'Военные мероприятия и смотры';
       case 'personnel':
@@ -75,13 +54,6 @@ export const CadetLmsPage: React.FC = () => {
       default:
         return 'Учебный процесс';
     }
-  };
-
-  const getSectionDescription = () => {
-    if (activeSection === 'courses' && selectedCourse) {
-      return 'Учебная программа и материалы дисциплины';
-    }
-    return '';
   };
 
   return (
@@ -124,7 +96,7 @@ export const CadetLmsPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <CadetTopbar
           title={getSectionTitle()}
-          description={getSectionDescription()}
+          description=""
           cadet={currentCadet}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           onLogout={handleLogout}
@@ -132,12 +104,19 @@ export const CadetLmsPage: React.FC = () => {
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-3 sm:py-4">
           {activeSection === 'schedule' && (
-            <CadetScheduleSection initialPlatoon={currentCadet?.unitOrDepartment} />
+            <CadetScheduleSection initialPlatoon={currentCadet?.platoon || currentCadet?.studyGroup || ''} />
           )}
           {activeSection === 'courses' && (
             <CadetCoursesSection
-              selectedCourseId={selectedCourseId}
-              onSelectCourse={(id) => setSelectedCourseId(id)}
+              selectedCourseId={params.get('course')}
+              selectedTopicId={params.get('topic')}
+              selectedSectionId={params.get('module')}
+              onSelectCourse={(course) => setParams(course ? { section: 'courses', course } : { section: 'courses' })}
+              onCloseTopic={() => setParams((previous) => {
+                const restored = new URLSearchParams(previous);
+                restored.delete('topic');
+                return restored;
+              }, { replace: true })}
               isTeacher={canManageCourses}
               instructorName={currentCadet?.fullName}
             />
@@ -151,32 +130,9 @@ export const CadetLmsPage: React.FC = () => {
           {activeSection === 'events' && (
             <CadetEventsSection />
           )}
-          {activeSection === 'personnel' && isOfficer && (
-            <div className="space-y-4">
-              <UsersTable
-                users={users}
-                onOpenCreateModal={() => setIsCreateModalOpen(true)}
-                onDeleteUser={(id) => {
-                  userStorageService.deleteUser(id);
-                  setUsers(userStorageService.getUsers());
-                }}
-                onResetUsers={() => {
-                  const reset = userStorageService.resetToDefaults();
-                  setUsers(reset);
-                }}
-              />
-              <CreateUserModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                onCreate={(payload) => {
-                  userStorageService.createUser(payload);
-                  setUsers(userStorageService.getUsers());
-                }}
-              />
-            </div>
-          )}
+          {activeSection === 'personnel' && isAdmin && <Navigate to="/settingpanel" />}
           {activeSection === 'profile' && (
-            isTeacher ? (
+            !isCadet ? (
               <TeacherProfileSection
                 user={currentCadet}
                 onNavigateToCourses={() => handleSelectSection('courses')}

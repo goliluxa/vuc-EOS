@@ -1,0 +1,143 @@
+from datetime import date
+from typing import Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from ..database import get_db
+from ..models import Course, Lesson, User
+from ..schemas.catalog import CourseData, CourseInput, LessonInput, LessonStatusUpdate, Material, SectionInput
+from ..services.auth import current_user, require_staff
+from ..services.catalog import course_data, course_record, lesson_record, merge_catalog
+
+router = APIRouter(prefix="/api/catalog", tags=["Catalog"])
+
+
+def lock_writes(db: Session) -> None:
+    if db.get_bind().dialect.name == "sqlite":
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+
+
+def editable_course(course_id: str, db: Session = Depends(get_db)) -> Course:
+    lock_writes(db)
+    course = db.scalar(select(Course).where(Course.id == course_id).with_for_update())
+    if course is None:
+        raise HTTPException(404, "Дисциплина не найдена")
+    return course
+
+
+def active_lesson(course: Course, lesson_id: str) -> Lesson:
+    lesson = next((row for row in course.lessons if row.id == lesson_id and not row.archived), None)
+    if lesson is None:
+        raise HTTPException(404, "Тема не найдена")
+    return lesson
+
+
+def save_course(db: Session, course: Course) -> CourseData:
+    db.commit()
+    return course_data(course, staff=True)
+
+
+@router.get("", response_model=list[CourseData])
+def list_catalog(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    courses = db.scalars(select(Course).options(selectinload(Course.lessons)).order_by(Course.created_at, Course.id))
+    return [course_data(course, staff=user.role != "cadet") for course in courses]
+
+
+@router.post("", response_model=CourseData, status_code=201, dependencies=[Depends(require_staff)])
+def create_discipline(payload: CourseInput, db: Session = Depends(get_db)):
+    course = course_record(payload)
+    db.add(course)
+    try:
+        return save_course(db, course)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Дисциплина с таким шифром уже существует")
+
+
+@router.post("/import", response_model=list[CourseData], dependencies=[Depends(require_staff)])
+def import_catalog(payload: list[CourseData], db: Session = Depends(get_db)):
+    lock_writes(db)
+    merge_catalog(db, payload)
+    courses = db.scalars(select(Course).options(selectinload(Course.lessons)).order_by(Course.created_at, Course.id))
+    return [course_data(course, staff=True) for course in courses]
+
+
+@router.post("/{course_id}/sections", response_model=CourseData, dependencies=[Depends(require_staff)])
+def create_section(payload: SectionInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    sections = course.sections or []
+    if len(sections) >= 300:
+        raise HTTPException(409, "Достигнут предел разделов дисциплины")
+    if any(section["title"].casefold() == payload.title.casefold() for section in sections):
+        raise HTTPException(409, "Раздел с таким названием уже существует")
+    course.sections = [*sections, {"id": str(uuid4()), "title": payload.title, "order": len(sections) + 1}]
+    return save_course(db, course)
+
+
+def verify_schedule(status: str, value: str | None) -> None:
+    if status == "scheduled":
+        try:
+            if not value:
+                raise ValueError
+            date.fromisoformat(value)
+        except ValueError:
+            raise HTTPException(422, "Выберите дату открытия темы")
+
+
+@router.post("/{course_id}/lessons", response_model=CourseData, dependencies=[Depends(require_staff)])
+def create_lesson(payload: LessonInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    if payload.sectionId and not any(section["id"] == payload.sectionId for section in course.sections or []):
+        raise HTTPException(422, "Выберите раздел этой дисциплины")
+    verify_schedule(payload.status, payload.scheduledDate)
+    number = max((lesson.number for lesson in course.lessons if not lesson.archived), default=0) + 1
+    course.lessons.append(lesson_record(payload, number))
+    return save_course(db, course)
+
+
+@router.patch("/{course_id}/lessons/{lesson_id}/status", response_model=CourseData, dependencies=[Depends(require_staff)])
+def update_status(lesson_id: str, payload: LessonStatusUpdate, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    lesson = active_lesson(course, lesson_id)
+    if payload.status == "scheduled":
+        verify_schedule(payload.status, payload.scheduledDate)
+        lesson.scheduled_date = payload.scheduledDate
+    lesson.status = payload.status
+    return save_course(db, course)
+
+
+@router.post("/{course_id}/lessons/{lesson_id}/materials", response_model=CourseData, dependencies=[Depends(require_staff)])
+def add_material(lesson_id: str, payload: Material, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    lesson = active_lesson(course, lesson_id)
+    if not payload.url:
+        raise HTTPException(422, "Добавьте ссылку на материал")
+    content = lesson.content or {}
+    materials = content.get("materials", [])
+    if len(materials) >= 100:
+        raise HTTPException(409, "Достигнут предел материалов темы")
+    if not any(material["id"] == payload.id for material in materials):
+        lesson.content = {**content, "materials": [*materials, payload.model_dump(exclude_none=True)]}
+    return save_course(db, course)
+
+
+@router.post("/{course_id}/lessons/{lesson_id}/move", response_model=CourseData, dependencies=[Depends(require_staff)])
+def move_lesson(lesson_id: str, direction: Literal["up", "down"], course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    lesson = active_lesson(course, lesson_id)
+    section = (lesson.content or {}).get("sectionId")
+    ordered = sorted(
+        (row for row in course.lessons if not row.archived and (row.content or {}).get("sectionId") == section),
+        key=lambda row: (row.number, row.id),
+    )
+    index = ordered.index(lesson)
+    neighbor = index + (-1 if direction == "up" else 1)
+    if 0 <= neighbor < len(ordered):
+        other = ordered[neighbor]
+        lesson.number, other.number = other.number, lesson.number
+    return save_course(db, course)
+
+
+@router.delete("/{course_id}/lessons/{lesson_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
+def archive_lesson(lesson_id: str, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    active_lesson(course, lesson_id).archived = True
+    return save_course(db, course)

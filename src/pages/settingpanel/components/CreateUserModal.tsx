@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { X, UserPlus, Key, Shield, User, Sparkles, AlertCircle } from 'lucide-react';
 import { CreateUserPayload, UserRole } from '../../../types/admin';
-import { userStorageService } from '../../../services/userStorageService';
+import { errorMessage as requestError } from '../../../services/api';
 
 interface CreateUserModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (payload: CreateUserPayload) => void;
+  onCreate: (payload: CreateUserPayload) => Promise<void>;
 }
 
 export const CreateUserModal: React.FC<CreateUserModalProps> = ({
@@ -19,6 +19,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
   const [isLoginManuallyEdited, setIsLoginManuallyEdited] = useState(false);
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>('cadet');
+  const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const generateLoginFromFio = (fio: string): string => {
@@ -44,14 +45,14 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
     const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$';
     let generated = '';
     for (let i = 0; i < 10; i++) {
-      generated += chars.charAt(Math.floor(Math.random() * chars.length));
+      generated += chars.charAt(crypto.getRandomValues(new Uint32Array(1))[0] % chars.length);
     }
     setPassword(generated);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !login.trim() || !password.trim()) return;
+    if (pending || !fullName.trim() || !login.trim() || !password.trim()) return;
     setErrorMessage(null);
 
     // Strict FIO validation (at least Surname and First name)
@@ -61,28 +62,23 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
       return;
     }
 
-    const existingUsers = userStorageService.getUsers();
-    const isDuplicate = existingUsers.some(
-      (u) => u.login.toLowerCase() === login.trim().toLowerCase()
-    );
-    if (isDuplicate) {
-      setErrorMessage(`Логин «${login.trim()}» уже занят в системе. Измените логин.`);
-      return;
+    setPending(true);
+    try {
+      await onCreate({
+        fullName: fullName.trim(), login: login.trim(), password: password.trim(), role,
+        unitOrDepartment: '', studyGroup: null, platoon: null,
+      });
+      setFullName('');
+      setLogin('');
+      setIsLoginManuallyEdited(false);
+      setPassword('');
+      setRole('cadet');
+      onClose();
+    } catch (error) {
+      setErrorMessage(requestError(error));
+    } finally {
+      setPending(false);
     }
-
-    onCreate({
-      fullName: fullName.trim(),
-      login: login.trim(),
-      password: password.trim(),
-      role,
-      unitOrDepartment: 'Учебный отдел',
-    });
-
-    setFullName('');
-    setLogin('');
-    setPassword('');
-    setRole('cadet');
-    onClose();
   };
 
   return (
@@ -168,10 +164,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                 >
                   <option value="cadet">Курсант (обучение, зачётка, материалы)</option>
                   <option value="teacher">Преподаватель (ведение курсов, оценки)</option>
-                  <option value="methodist">Методист (документооборот, облако)</option>
-                  <option value="deputy">Заместитель начальника ВУЦ (контроль и курсы)</option>
-                  <option value="officer">Начальник ВУЦ (руководство ИОС)</option>
-                  <option value="admin">Системный администратор (техпанель)</option>
+                  <option value="admin">Администратор</option>
                 </select>
               </div>
             </div>
@@ -197,6 +190,8 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                 type="text"
                 required
                 value={password}
+                minLength={8}
+                maxLength={128}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Пароль пользователя"
                 className="w-full pl-9 pr-3 py-2 text-sm text-content-primary bg-white border border-surface-border rounded-md placeholder:text-content-secondary/40 focus:border-military-blue focus:ring-1 focus:ring-military-blue outline-none font-mono"
@@ -214,6 +209,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
             </button>
             <button
               type="submit"
+              disabled={pending}
               className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-military-red hover:bg-military-redHover active:bg-red-800 rounded-md shadow-xs transition-colors"
             >
               Создать пользователя
