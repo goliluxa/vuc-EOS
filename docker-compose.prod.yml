@@ -6,7 +6,7 @@ services:
     container_name: vuc-eos-backend
     restart: unless-stopped
     volumes:
-      - ./storage_data:/app/storage_data
+      - "${VUC_EOS_STORAGE_DIR:-./storage_data}:/app/storage_data"
     environment:
       - DATABASE_URL=sqlite:////app/storage_data/storage.db
       - STORAGE_BASE_DIR=/app/storage_data
