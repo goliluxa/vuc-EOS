@@ -4,7 +4,7 @@ import { BookOpen, GraduationCap, LogOut, ArrowRight, User } from 'lucide-react'
 import { BrandLogo } from '../../components/BrandLogo';
 import { BackgroundPattern } from '../../components/BackgroundPattern';
 import { useAuth } from '../../context/AuthContext';
-import { libraryService } from '../../services/libraryService';
+import { LIBRARY_EXTERNAL_URL } from '../../services/libraryService';
 import { roleLabels } from '../../types/admin';
 
 export const CadetPortalPage: React.FC = () => {
@@ -102,7 +102,9 @@ export const CadetPortalPage: React.FC = () => {
 
           {/* Card 2: Электронная библиотека */}
           <a
-            href={libraryService.getLibraryUrl()}
+            href={LIBRARY_EXTERNAL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="group relative bg-white border border-surface-border rounded-xl p-6 sm:p-7 shadow-card hover:shadow-cardHover hover:border-military-blue/60 transition-all duration-200 cursor-pointer flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-military-blue"
           >
             <div>
@@ -120,7 +122,7 @@ export const CadetPortalPage: React.FC = () => {
             </div>
 
             <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-military-blue group-hover:text-navy-brand transition-colors pt-3 border-t border-surface-border/60">
-              <span>Перейти в библиотеку</span>
+              <span>Открыть библиотеку в новой вкладке</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </div>
           </a>

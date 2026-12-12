@@ -6,13 +6,14 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingPanelPage } from './pages/settingpanel/SettingPanelPage';
 import { CadetPortalPage } from './pages/cadet/CadetPortalPage';
+import { GuestCadetPage } from './pages/cadet/GuestCadetPage';
 import { CadetLmsPage } from './pages/cadet/lms/CadetLmsPage';
 import { StoragePage } from './pages/storage/StoragePage';
-import { libraryService } from './services/libraryService';
+import { LIBRARY_EXTERNAL_URL } from './services/libraryService';
 
 const LibraryRedirect: React.FC = () => {
   React.useEffect(() => {
-    window.location.href = libraryService.getLibraryUrl();
+    window.location.replace(LIBRARY_EXTERNAL_URL);
   }, []);
   return null;
 };
@@ -26,6 +27,7 @@ export const App: React.FC = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/portal" element={<RequireAuth><CadetPortalPage /></RequireAuth>} />
         <Route path="/cadet" element={<Navigate to="/portal" replace />} />
+        <Route path="/cadet/guest" element={<GuestCadetPage />} />
         <Route path="/cadet/lms" element={<RequireAuth><CadetLmsPage /></RequireAuth>} />
         <Route path="/lms" element={<Navigate to="/cadet/lms" replace />} />
         <Route path="/storage" element={<RequireAuth roles={['teacher', 'admin']}><StoragePage /></RequireAuth>} />

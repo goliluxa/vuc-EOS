@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db
 from ..models import Course, Lesson, User
-from ..schemas.catalog import CourseData, CourseInput, LessonInput, LessonStatusUpdate, Material, SectionInput
+from ..schemas.catalog import CourseData, CourseInput, CourseOverview, LessonInput, LessonStatusUpdate, Material, SectionInput
 from ..services.auth import current_user, require_staff
 from ..services.catalog import course_data, course_record, lesson_record, merge_catalog
 
@@ -45,6 +45,15 @@ def save_course(db: Session, course: Course) -> CourseData:
 def list_catalog(user: User = Depends(current_user), db: Session = Depends(get_db)):
     courses = db.scalars(select(Course).options(selectinload(Course.lessons)).order_by(Course.created_at, Course.id))
     return [course_data(course, staff=user.role != "cadet") for course in courses]
+
+
+@router.get("/overview", response_model=list[CourseOverview])
+def list_course_overviews(db: Session = Depends(get_db)):
+    courses = db.execute(select(Course.id, Course.code, Course.title, Course.total_hours).order_by(Course.created_at, Course.id))
+    return [
+        CourseOverview(id=course.id, code=course.code, title=course.title, totalHours=course.total_hours or 72)
+        for course in courses
+    ]
 
 
 @router.post("", response_model=CourseData, status_code=201, dependencies=[Depends(require_staff)])

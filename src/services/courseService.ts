@@ -2,6 +2,7 @@ import { CadetCourse, CourseLesson, LessonMaterial } from '../types/cadet';
 import { apiRequest } from './api';
 
 const LEGACY_KEY = 'vuc_unified_courses_list';
+export type CourseOverview = Pick<CadetCourse, 'id' | 'code' | 'title' | 'totalHours'>;
 type CourseInput = Pick<CadetCourse, 'code' | 'title' | 'department' | 'instructor' | 'description' | 'totalHours'>;
 type LessonInput = Omit<CourseLesson, 'id' | 'number'>;
 type LessonStatus = NonNullable<CourseLesson['status']>;
@@ -19,6 +20,9 @@ function post<T>(path: string, data?: unknown) {
 }
 
 export const courseService = {
+  listOverviews(signal?: AbortSignal) {
+    return apiRequest<CourseOverview[]>('/catalog/overview', { signal });
+  },
   list(signal?: AbortSignal) {
     return apiRequest<CadetCourse[]>('/catalog', { signal });
   },

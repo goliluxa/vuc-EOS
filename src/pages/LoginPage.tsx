@@ -144,13 +144,16 @@ export const LoginPage: React.FC = () => {
                 {pending ? 'Вход…' : 'Войти'}
               </button>
             </div>
-
-            <ul aria-label="Роли пользователей" className="flex flex-wrap justify-center gap-x-3 gap-y-1 pt-3 border-t border-surface-border text-xs text-content-secondary">
-              <li>Курсант</li>
-              <li>Преподаватель</li>
-              <li>Администратор</li>
-            </ul>
           </form>
+
+          <div className="mt-4 border-t border-surface-border pt-3">
+            <Link
+              to="/cadet/guest"
+              className="flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-semibold text-military-blue hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-military-blue"
+            >
+              Анонимный вход курсанта
+            </Link>
+          </div>
         </div>
       </main>
 

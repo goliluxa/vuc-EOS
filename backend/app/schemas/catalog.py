@@ -83,6 +83,13 @@ class CourseData(CourseInput):
     isDraft: bool = False
 
 
+class CourseOverview(CatalogModel):
+    id: str
+    code: str
+    title: str
+    totalHours: int
+
+
 class LessonStatusUpdate(CatalogModel):
     status: LessonStatus
     scheduledDate: str | None = Field(default=None, max_length=32)
