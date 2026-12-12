@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, ExternalLink, Globe, Send, Users } from 'lucide-react';
-import { LIBRARY_EXTERNAL_URL } from '../services/libraryService';
+import { getLibraryUrl } from '../services/libraryService';
 
 const resources = [
   { title: 'Официальный сайт ВУЦ', url: 'https://vuc.chuvsu.ru/', icon: Globe },
   { title: 'ВКонтакте', url: 'https://vk.com/club228363763', icon: Users },
   { title: 'Telegram', url: 'https://t.me/mtc_at_csu', icon: Send },
-  { title: 'Электронная библиотека', url: LIBRARY_EXTERNAL_URL, icon: BookOpen },
+  { title: 'Электронная библиотека', url: getLibraryUrl('home'), icon: BookOpen },
 ];
 
 export const HomePage: React.FC = () => {

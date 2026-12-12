@@ -4,7 +4,7 @@ import { BookOpen, GraduationCap, LogOut, ArrowRight, User } from 'lucide-react'
 import { BrandLogo } from '../../components/BrandLogo';
 import { BackgroundPattern } from '../../components/BackgroundPattern';
 import { useAuth } from '../../context/AuthContext';
-import { LIBRARY_EXTERNAL_URL } from '../../services/libraryService';
+import { getLibraryUrl } from '../../services/libraryService';
 import { roleLabels } from '../../types/admin';
 
 export const CadetPortalPage: React.FC = () => {
@@ -102,7 +102,7 @@ export const CadetPortalPage: React.FC = () => {
 
           {/* Card 2: Электронная библиотека */}
           <a
-            href={LIBRARY_EXTERNAL_URL}
+            href={getLibraryUrl('portal')}
             target="_blank"
             rel="noopener noreferrer"
             className="group relative bg-white border border-surface-border rounded-xl p-6 sm:p-7 shadow-card hover:shadow-cardHover hover:border-military-blue/60 transition-all duration-200 cursor-pointer flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-military-blue"

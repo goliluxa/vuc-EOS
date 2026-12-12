@@ -9,11 +9,11 @@ import { CadetPortalPage } from './pages/cadet/CadetPortalPage';
 import { GuestCadetPage } from './pages/cadet/GuestCadetPage';
 import { CadetLmsPage } from './pages/cadet/lms/CadetLmsPage';
 import { StoragePage } from './pages/storage/StoragePage';
-import { LIBRARY_EXTERNAL_URL } from './services/libraryService';
+import { getLibraryUrl } from './services/libraryService';
 
 const LibraryRedirect: React.FC = () => {
   React.useEffect(() => {
-    window.location.replace(LIBRARY_EXTERNAL_URL);
+    window.location.replace(getLibraryUrl('portal'));
   }, []);
   return null;
 };

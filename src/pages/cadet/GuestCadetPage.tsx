@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../../components/BrandLogo';
 import { errorMessage } from '../../services/api';
 import { courseService, CourseOverview } from '../../services/courseService';
-import { LIBRARY_EXTERNAL_URL } from '../../services/libraryService';
+import { getLibraryUrl } from '../../services/libraryService';
 import { CadetScheduleSection } from './lms/CadetScheduleSection';
 
 const platoons = ['141', '142'];
@@ -67,7 +67,7 @@ export function GuestCadetPage() {
           <Link to={scheduleUrl} aria-current={showSchedule ? 'page' : undefined} className={navClass}>
             <Calendar className="h-4 w-4" aria-hidden="true" /> Расписание
           </Link>
-          <a href={LIBRARY_EXTERNAL_URL} target="_blank" rel="noopener noreferrer" aria-label="Библиотека (откроется в новой вкладке)" className={navClass}>
+          <a href={getLibraryUrl('guest')} target="_blank" rel="noopener noreferrer" aria-label="Библиотека (откроется в новой вкладке)" className={navClass}>
             <BookOpen className="h-4 w-4" aria-hidden="true" /> Библиотека <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </nav>
