@@ -1,20 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import List
 from ..database import get_db
-from ..models import Course, Event, Grade, User
+from ..models import Course, Event
 from ..schemas import entities as schemas
-from ..services.auth import current_user, require_staff
+from ..services.auth import require_staff
 
 router = APIRouter(prefix="/api", tags=["Core"])
-
-
-@router.get("/grades/me", response_model=list[schemas.CadetGradeOut])
-def list_my_grades(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    if user.role != "cadet":
-        raise HTTPException(403, "Успеваемость доступна курсанту")
-    return db.scalars(select(Grade).where(Grade.cadet_id == user.id).order_by(Grade.semester, Grade.subject, Grade.id)).all()
 
 @router.get("/courses", response_model=List[schemas.CourseOut], dependencies=[Depends(require_staff)])
 def list_courses(db: Session = Depends(get_db)):

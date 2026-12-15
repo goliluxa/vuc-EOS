@@ -3,8 +3,8 @@ import { ScheduleEntry } from '../../../services/scheduleService';
 
 export function CadetSessionRow({ entry, onEdit }: { entry: ScheduleEntry; onEdit?: () => void }) {
   return (
-    <li className="grid gap-2 border-t border-surface-border py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4">
-      <div className="w-fit whitespace-nowrap rounded-md bg-[#e8eee8] px-2 py-1 text-sm font-bold tabular-nums text-navy-brand">
+    <li className="grid gap-1.5 border-t border-surface-border py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4">
+      <div className="whitespace-nowrap text-sm font-bold tabular-nums text-military-blue">
         <time dateTime={entry.starts_at}>{entry.starts_at}</time>–<time dateTime={entry.ends_at}>{entry.ends_at}</time>
       </div>
       <div className="min-w-0 space-y-1">

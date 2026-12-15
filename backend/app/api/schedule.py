@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db, lock_writes
-from ..models import Course, User
+from ..models import User
 from ..models.schedule import ScheduleEntry
 from ..services.auth import current_user, require_staff
 
@@ -96,18 +96,10 @@ def list_entries(start: date, end: date, user: User = Depends(current_user), db:
 
 @router.get("/audiences", dependencies=[Depends(require_staff)])
 def list_audiences(db: Session = Depends(get_db)):
-    assignments = db.execute(select(User.study_group, User.platoon).where(
-        User.role == "cadet", User.status == "active",
-    )).all()
-    disciplines = db.execute(select(Course.title, Course.instructor).distinct().order_by(
-        Course.title, Course.instructor,
-    ))
+    assignments = db.execute(select(User.study_group, User.platoon).where(User.role == "cadet")).all()
     return {
         "study_groups": sorted({group for group, _ in assignments if group}),
         "platoons": sorted({platoon for _, platoon in assignments if platoon}),
-        "disciplines": [
-            {"title": title, "instructor": instructor} for title, instructor in disciplines
-        ],
     }
 
 

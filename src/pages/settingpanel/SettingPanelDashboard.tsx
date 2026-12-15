@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, LogOut, Shield, ArrowLeft, BookOpen, BookMarked } from 'lucide-react';
-import { LIBRARY_LINK } from '../../services/libraryLink';
+import { Users, LogOut, Shield, ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
 import { UsersTable } from './components/UsersTable';
 import { CreateUserModal } from './components/CreateUserModal';
@@ -20,6 +19,7 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
   adminUsername,
   adminRoleLabel,
 }) => {
+  const [activeTab] = useState<'users'>('users');
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [issue, setIssue] = useState('');
@@ -50,23 +50,49 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
   return (
     <div className="min-h-screen flex bg-surface-bg text-content-primary">
       {/* Left Sidebar for Officer */}
-      <aside className="workspace-sidebar sticky top-0 hidden h-screen shrink-0 lg:flex">
+      <aside className="hidden lg:flex flex-col justify-between w-64 bg-white border-r border-surface-border shrink-0 sticky top-0 h-screen z-30 select-none">
         <div>
-          <div className="flex min-h-[4.75rem] items-center border-b border-white/10 px-4">
-            <BrandLogo size="sm" to="/portal" inverse />
+          <div className="h-16 flex items-center px-4 border-b border-surface-border">
+            <Link
+              to="/portal"
+              className="flex items-center gap-2.5 group"
+              title="Вернуться на экран навигации"
+            >
+              <BrandLogo size="sm" asLink={false} />
+              <div className="flex flex-col">
+                <span className="text-xs font-bold uppercase tracking-wider text-military-red leading-tight">
+                  Учебный портал ВУЦ
+                </span>
+                <span className="text-[11px] text-content-secondary leading-tight">
+                  Панель управления
+                </span>
+              </div>
+            </Link>
           </div>
-          <nav aria-label="Панель управления" className="space-y-1 px-3 py-4">
-            <span aria-current="page" className="workspace-link"><Users size={17} aria-hidden="true" /> Пользователи</span>
-            <Link to="/cadet/lms?section=courses" className="workspace-link"><BookMarked size={17} aria-hidden="true" /> Курсы</Link>
-            <a href={LIBRARY_LINK} className="workspace-link"><BookOpen size={17} aria-hidden="true" /> Библиотека</a>
+
+          {/* Sidebar Navigation */}
+          <nav className="p-2 space-y-1">
+            <button
+              type="button"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-md text-xs sm:text-sm bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs cursor-default"
+            >
+              <div className="flex items-center gap-3">
+                <Users className="w-4 h-4 text-military-blue" />
+                <span>Управление пользователями</span>
+              </div>
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
+                {users.length}
+              </span>
+            </button>
+
           </nav>
         </div>
 
         {/* Bottom Navigation Link */}
-        <div className="border-t border-white/10 p-3">
+        <div className="p-2 border-t border-surface-border">
           <Link
             to="/portal"
-            className="workspace-link"
+            className="flex items-center gap-3 px-3 py-2 rounded-md text-xs text-content-secondary hover:text-navy-deep hover:bg-slate-100 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span>В главное меню</span>
@@ -77,24 +103,25 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
       {/* Main Workspace Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="workspace-bar">
-          <div className="flex min-h-16 items-center justify-between gap-2 px-3 py-1.5 sm:px-7 lg:min-h-[4.75rem] lg:px-8">
-            <div className="flex min-w-0 items-center gap-2">
-              <Link to="/portal" aria-label="В главное меню" className="portal-button portal-secondary px-2.5 lg:hidden"><ArrowLeft size={17} aria-hidden="true" /></Link>
-              <Shield size={20} className="hidden shrink-0 text-navy-brand lg:block" aria-hidden="true" />
-              <h1 className="text-base font-bold leading-tight tracking-tight text-navy-deep sm:text-xl">Личный состав ВУЦ</h1>
+        <header className="w-full bg-white border-b border-surface-border sticky top-0 z-20 shadow-xs">
+          <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-military-red" />
+              <h1 className="text-sm sm:text-base font-bold text-navy-deep">
+                {activeTab === 'users' ? 'Личный состав ВУЦ' : activeTab === 'courses' ? 'Единый фонд учебных курсов' : activeTab === 'events' ? 'План военных мероприятий' : 'Облачное хранилище документов'}
+              </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-3">
-              <div className="hidden text-xs sm:grid">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold text-navy-deep">{adminUsername}</span>
-                <span className="text-content-secondary">{adminRoleLabel || 'Администратор'}</span>
+                <span className="text-content-secondary/70 font-medium">({adminRoleLabel || 'Начальник ВУЦ'})</span>
               </div>
 
               <button
                 type="button"
                 onClick={onLogout}
-                className="portal-button portal-secondary px-3"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-military-red hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Выйти</span>
@@ -104,7 +131,7 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
         </header>
 
         {/* Main Content Area */}
-        <main className="workspace-main space-y-6">
+        <main className="flex-1 px-4 sm:px-6 py-5 max-w-7xl w-full mx-auto space-y-6">
         <div className="animate-fade-in">
             {issue && <p role="alert" className="mb-3 text-military-red">{issue}</p>}
             {loading ? <p role="status">Загружаем пользователей…</p> : <UsersTable

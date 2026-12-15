@@ -10,5 +10,5 @@ export function LibraryRedirect() {
     window.location.replace(destination);
   }, [destination]);
 
-  return <main className="site-container py-8"><a href={destination} className="portal-button portal-primary">Перейти в библиотеку</a></main>;
+  return <main className="mx-auto max-w-6xl px-4 py-8"><a href={destination} className="font-semibold text-military-blue underline">Перейти в библиотеку</a></main>;
 }

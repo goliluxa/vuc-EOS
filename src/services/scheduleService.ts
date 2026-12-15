@@ -12,17 +12,9 @@ export interface ScheduleInput {
 }
 
 export type ScheduleEntry = ScheduleInput & { id: string };
-export interface ScheduleAudiences {
-  study_groups: string[];
-  platoons: string[];
-  disciplines?: { title: string; instructor: string }[];
-}
+export type ScheduleAudiences = { study_groups: string[]; platoons: string[] };
 
 const moscowDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' });
-
-export function todayInMoscow() {
-  return moscowDate.format(new Date());
-}
 
 export function shiftDay(day: string, days: number) {
   const value = new Date(day + 'T00:00:00Z');
@@ -30,7 +22,7 @@ export function shiftDay(day: string, days: number) {
   return value.toISOString().slice(0, 10);
 }
 
-export function monday(day = todayInMoscow()) {
+export function monday(day = moscowDate.format(new Date())) {
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
   return shiftDay(day, -((weekday + 6) % 7));
 }
