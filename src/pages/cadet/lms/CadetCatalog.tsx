@@ -18,11 +18,11 @@ export function CadetCatalog({ courses, openCourseId, openSectionId }: CatalogPr
   return (
     <section aria-label="Дисциплины" className="space-y-3">
       {courses.map((course) => (
-        <details key={course.id} open={openCourseId === course.id || undefined} className="group/course rounded-xl border border-surface-border bg-white shadow-sm">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 [&::-webkit-details-marker]:hidden">
-            <BookOpen className="h-5 w-5 shrink-0 text-military-blue" aria-hidden="true" />
+        <details key={course.id} open={openCourseId === course.id || undefined} className="portal-paper group/course">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl p-3 hover:bg-slate-50 sm:px-4 [&::-webkit-details-marker]:hidden">
+            <span className="portal-icon"><BookOpen size={20} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1 break-words font-bold text-navy-deep">{course.title}</span>
-            <span className="hidden text-xs font-medium text-content-secondary sm:inline">{course.code}</span>
+            <span className="hidden rounded-md bg-surface-bg px-2 py-1 text-xs font-semibold text-content-secondary sm:inline">{course.code}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-military-blue transition-transform group-open/course:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
           <div className="space-y-2 border-t border-surface-border p-3 sm:p-4">

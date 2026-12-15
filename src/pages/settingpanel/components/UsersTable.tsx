@@ -10,6 +10,10 @@ interface UsersTableProps {
   onSaveAssignment: (id: string, group: string, platoon: string) => Promise<void>;
 }
 
+function formatAssignment(user: ManagedUser) {
+  return [user.studyGroup, user.platoon].filter(Boolean).join(' / ');
+}
+
 export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssignment }: UsersTableProps) {
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('all');
@@ -29,11 +33,28 @@ export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssi
     try { await action(); } catch (error) { setIssue(errorMessage(error)); } finally { setPending(false); }
   };
 
+  const renderActions = (user: ManagedUser) => (
+    <div className="flex flex-wrap items-center gap-x-3">
+      {user.role === 'cadet' && (
+        <button type="button" disabled={pending} onClick={() => setAssignment({ id: user.id, group: user.studyGroup ?? '', platoon: user.platoon ?? '' })} className="min-h-11 text-navy-brand underline">
+          Назначить
+        </button>
+      )}
+      {user.status === 'suspended' ? 'Заблокирован' : user.role !== 'admin' && (
+        <button type="button" disabled={pending} onClick={() => {
+          if (window.confirm(`Заблокировать доступ для «${user.login}»?`)) void run(() => onSuspendUser(user.id));
+        }} className="min-h-11 text-military-red underline">
+          Заблокировать
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <section className="rounded-lg border border-surface-border bg-white">
       <div className="flex flex-wrap items-center gap-2 p-4 border-b border-surface-border">
         <h2 className="mr-auto text-base font-bold text-navy-deep">Пользователи</h2>
-        <button type="button" onClick={onOpenCreateModal} className="inline-flex items-center gap-2 rounded-md bg-military-red px-3 py-2 text-sm font-semibold text-white">
+        <button type="button" onClick={onOpenCreateModal} className="portal-button portal-primary">
           <UserPlus className="h-4 w-4" aria-hidden="true" /> Создать пользователя
         </button>
         <label className="flex w-full items-center gap-2 sm:w-auto">
@@ -61,7 +82,20 @@ export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssi
           <button type="button" disabled={pending} onClick={() => setAssignment(null)} className="px-2 py-2 text-sm underline">Отмена</button>
         </form>
       )}
-      <div className="overflow-x-auto" role="region" aria-label="Список пользователей" tabIndex={0}>
+      <ul className="divide-y divide-surface-border text-sm lg:hidden" aria-label="Список пользователей">
+        {filtered.map((user) => (
+          <li key={user.id} className="px-4 py-3">
+            <p className="break-words font-bold text-navy-deep">{user.fullName}</p>
+            <p className="mt-1 break-words text-content-secondary">{roleLabels[user.role]} · {user.login}</p>
+            {formatAssignment(user) && (
+              <p className="mt-1 break-words">Группа / взвод · {formatAssignment(user)}</p>
+            )}
+            {renderActions(user)}
+          </li>
+        ))}
+        {!filtered.length && <li className="px-4 py-8 text-center text-content-secondary">Пользователи не найдены</li>}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block" role="region" aria-label="Список пользователей" tabIndex={0}>
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-content-secondary">
             <tr>{['ФИО', 'Логин', 'Роль', 'Группа / взвод', 'Действия'].map((title) => <th key={title} scope="col" className="px-4 py-3">{title}</th>)}</tr>
@@ -72,15 +106,8 @@ export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssi
                 <th scope="row" className="px-4 py-3 text-navy-deep">{user.fullName}</th>
                 <td className="px-4 py-3">{user.login}</td>
                 <td className="px-4 py-3">{roleLabels[user.role]}</td>
-                <td className="px-4 py-3">{[user.studyGroup, user.platoon].filter(Boolean).join(' / ') || '—'}</td>
-                <td className="px-4 py-3">
-                  {user.role === 'cadet' && <button type="button" disabled={pending} onClick={() => setAssignment({ id: user.id, group: user.studyGroup ?? '', platoon: user.platoon ?? '' })} className="mr-3 text-military-blue underline">Назначить</button>}
-                  {user.status === 'suspended' ? 'Заблокирован' : user.role !== 'admin' && (
-                    <button type="button" disabled={pending} onClick={() => {
-                      if (window.confirm(`Заблокировать доступ для «${user.login}»?`)) void run(() => onSuspendUser(user.id));
-                    }} className="text-military-red underline">Заблокировать</button>
-                  )}
-                </td>
+                <td className="px-4 py-3">{formatAssignment(user) || '—'}</td>
+                <td className="px-4 py-1">{renderActions(user)}</td>
               </tr>
             ))}
             {!filtered.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-content-secondary">Пользователи не найдены</td></tr>}

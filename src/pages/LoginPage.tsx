@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ArrowLeft, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { BackgroundPattern } from '../components/BackgroundPattern';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage as requestError } from '../services/api';
 
@@ -32,16 +31,15 @@ export const LoginPage: React.FC = () => {
   if (auth.user) return <Navigate to={auth.user.role === 'admin' ? '/settingpanel' : '/portal'} replace />;
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between bg-surface-bg text-content-primary overflow-x-hidden animate-fade-in">
-      <BackgroundPattern showStar={false} />
+    <div className="min-h-screen bg-surface-bg text-content-primary">
 
       {/* Top Header */}
-      <header className="w-full pt-6 sm:pt-8 pb-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <header className="site-bar">
+        <div className="site-container flex min-h-16 items-center justify-between gap-3">
           <BrandLogo size="md" />
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-content-secondary hover:text-navy-brand transition-colors focus-visible:rounded-md"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-medium text-content-secondary hover:text-navy-brand"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>На главную</span>
@@ -49,17 +47,16 @@ export const LoginPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Form Center Card */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-md bg-white border border-surface-border rounded-lg shadow-card p-6 sm:p-8 animate-slide-up">
-          <div className="text-center mb-6 sm:mb-8">
-            <h1 className="text-xl sm:text-2xl font-bold text-navy-deep tracking-tight mb-1.5">
-              Информационная образовательная система
-            </h1>
-            <p className="text-xs sm:text-sm text-content-secondary font-medium">
-              Вход в систему
-            </p>
+      <main className="site-container py-5 sm:py-10 lg:py-14">
+        <div className="portal-paper mx-auto grid max-w-5xl overflow-hidden md:grid-cols-[1fr_1.04fr]">
+          <div className="relative hidden min-h-[31rem] items-end overflow-hidden bg-navy-deep md:flex">
+            <img src="/images/vuc-building.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[42%_center]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#101f35] via-[#101f35]/40 to-transparent" />
+            <p className="display-serif relative px-7 pb-9 text-3xl leading-tight text-white lg:px-10 lg:text-4xl">Информационная<br /> образовательная<br /> система</p>
           </div>
+          <div className="self-center p-5 sm:p-9 lg:p-12">
+            <h1 className="mb-2 text-3xl font-bold tracking-tight text-navy-deep sm:text-4xl">Вход в систему</h1>
+            <p className="mb-6 text-sm text-content-secondary sm:mb-8">Войдите в личный кабинет с учебной учётной записью.</p>
 
           {/* Error Message */}
           {errorMessage && (
@@ -139,9 +136,9 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={pending || auth.checking}
-                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-military-red hover:bg-military-redHover active:bg-red-800 rounded-md transition-colors duration-150 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-military-red focus-visible:ring-offset-2"
+                className="portal-button portal-primary w-full disabled:opacity-60"
               >
-                {pending ? 'Вход…' : 'Войти'}
+                {pending ? 'Вход…' : 'Войти'} <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
           </form>
@@ -149,16 +146,14 @@ export const LoginPage: React.FC = () => {
           <div className="mt-4 border-t border-surface-border pt-3">
             <Link
               to="/cadet/guest"
-              className="flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-semibold text-military-blue hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-military-blue"
+              className="portal-button portal-secondary w-full"
             >
               Анонимный вход курсанта
             </Link>
           </div>
+          </div>
         </div>
       </main>
-
-      {/* Bottom spacer */}
-      <div className="h-4 sm:h-6" aria-hidden="true" />
     </div>
   );
 };

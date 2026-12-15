@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ExternalLink, Globe, Send, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Globe, Send, Users } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 
 const resources = [
   { title: 'Официальный сайт ВУЦ', url: 'https://vuc.chuvsu.ru/', icon: Globe },
@@ -7,48 +8,57 @@ const resources = [
   { title: 'Telegram', url: 'https://t.me/mtc_at_csu', icon: Send },
 ];
 
-const tile = 'flex h-full min-h-14 items-center gap-2 rounded-xl border border-surface-border bg-white/95 px-3 py-2 text-sm font-semibold text-navy-deep shadow-sm transition-colors hover:border-military-blue/40 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-military-blue sm:gap-3 sm:px-4';
-
 export function HomePage() {
   return (
-    <main className="relative isolate flex min-h-screen items-center bg-surface-bg py-8 text-content-primary sm:py-14">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center bg-[url('/images/vuc-building.jpg')]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-surface-bg via-surface-bg/95 to-surface-bg/70" />
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:gap-14 lg:px-8">
-        <div>
-          <h1 className="max-w-5xl text-balance break-words text-[clamp(1.5rem,4.4vw,4rem)] font-black uppercase leading-[1.05] tracking-tight text-navy-deep">
-            Информационная<br className="hidden sm:block" /> образовательная система
-          </h1>
-          <div className="my-4 h-1 w-24 rounded-full bg-gradient-to-r from-military-red via-military-blue to-navy-brand" aria-hidden="true" />
-          <p className="mb-6 max-w-xl text-base leading-relaxed text-content-secondary sm:mb-8 sm:text-lg">
-            Военный учебный центр Чувашского государственного университета
-          </p>
-          <Link to="/login" className="inline-flex min-h-12 items-center gap-3 rounded-lg bg-military-red px-5 font-semibold text-white shadow-sm transition-colors hover:bg-military-redHover focus-visible:outline focus-visible:outline-2 focus-visible:outline-military-red">
-            Войти в систему <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+    <div className="min-h-screen bg-surface-bg">
+      <header className="site-bar">
+        <div className="site-container flex min-h-16 items-center justify-between gap-3">
+          <BrandLogo />
+          <a href="#resources" className="hidden min-h-11 items-center gap-2 text-sm font-semibold text-navy-brand hover:underline sm:inline-flex">Ресурсы ВУЦ <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
-        <nav aria-labelledby="resources-heading">
-          <h2 id="resources-heading" className="mb-2.5 text-sm font-bold text-navy-deep">Ресурсы ВУЦ</h2>
-          <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      </header>
+      <main className="site-container grid gap-7 pb-10 pt-5 sm:gap-9 sm:pt-8 lg:pt-12">
+        <section className="campus-hero shadow-subtle" aria-labelledby="home-title">
+          <div className="portal-ink flex min-w-0 flex-col justify-center px-5 py-9 sm:px-8 lg:px-11 lg:py-[4.25rem] xl:px-14">
+            <h1 id="home-title" className="campus-title break-words font-bold uppercase">
+              Информационная<br /> образовательная<br /> <span className="text-[#dce8bb]">система</span>
+            </h1>
+            <p className="mb-6 mt-4 max-w-sm text-sm leading-relaxed text-slate-200 sm:mb-8 sm:mt-6 sm:text-base">
+              Расписание занятий, дисциплины и учебные материалы Военного учебного центра ЧувГУ.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link to="/login" className="portal-button portal-accent border-transparent">
+                Войти в систему <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+              <Link to="/cadet/guest" className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-100 underline-offset-4 hover:underline">Гостевой доступ</Link>
+            </div>
+          </div>
+          <div className="campus-image">
+            <img src="/images/vuc-building.jpg" alt="Здание Военного учебного центра ЧувГУ" />
+          </div>
+        </section>
+        <nav id="resources" aria-labelledby="resources-heading">
+          <h2 id="resources-heading" className="mb-3 text-lg font-bold tracking-tight text-navy-deep">Ресурсы ВУЦ</h2>
+          <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <li className="min-w-0">
-              <Link to="/library?from=home" className={tile}>
-                <BookOpen className="h-4 w-4 shrink-0 text-military-blue" aria-hidden="true" />
+              <Link to="/library?from=home" className="resource-tile">
+                <span className="portal-icon max-sm:h-8 max-sm:w-8"><BookOpen size={19} aria-hidden="true" /></span>
                 <span className="min-w-0 break-words">Электронная библиотека</span>
                 <ArrowRight className="ml-auto hidden h-4 w-4 shrink-0 text-military-blue sm:block" aria-hidden="true" />
               </Link>
             </li>
             {resources.map(({ title, url, icon: Icon }) => (
               <li key={title} className="min-w-0">
-                <a href={url} className={tile}>
-                  <Icon className="h-4 w-4 shrink-0 text-military-blue" aria-hidden="true" />
+                <a href={url} className="resource-tile">
+                  <span className="portal-icon max-sm:h-8 max-sm:w-8"><Icon size={19} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1 break-words">{title}</span>
-                  <ExternalLink className="hidden h-3.5 w-3.5 shrink-0 text-content-secondary sm:block" aria-hidden="true" />
+                  <ArrowUpRight className="hidden h-4 w-4 shrink-0 text-content-secondary sm:block" aria-hidden="true" />
                 </a>
               </li>
             ))}
           </ul>
         </nav>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

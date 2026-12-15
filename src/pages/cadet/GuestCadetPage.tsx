@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../../components/BrandLogo';
 import { errorMessage } from '../../services/api';
 import { courseService, CourseOverview } from '../../services/courseService';
-const navClass = 'inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-navy-deep hover:bg-blue-50 aria-[current=page]:bg-blue-50 aria-[current=page]:text-military-blue';
+const navClass = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-navy-deep hover:bg-slate-100 aria-[current=page]:bg-navy-deep aria-[current=page]:text-white';
 
 function GuestCourseList() {
   const [courses, setCourses] = useState<CourseOverview[] | null>(null);
@@ -31,9 +31,12 @@ function GuestCourseList() {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {courses.map((course) => (
-        <li key={course.id} className="rounded-xl border border-surface-border bg-white p-4 shadow-card">
-          <h2 className="break-words font-bold text-navy-deep">{course.title}</h2>
-          <p className="mt-1 text-sm text-content-secondary">{course.code} · {course.totalHours} ч</p>
+        <li key={course.id} className="portal-paper flex gap-3 p-4 sm:p-5">
+          <span className="portal-icon"><BookMarked size={20} aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <h2 className="break-words font-bold text-navy-deep">{course.title}</h2>
+            <p className="mt-1 text-sm text-content-secondary">{course.code} · {course.totalHours} ч</p>
+          </div>
         </li>
       ))}
     </ul>
@@ -46,15 +49,18 @@ export function GuestCadetPage() {
 
   return (
     <div className="min-h-screen bg-surface-bg text-content-primary">
-      <header className="border-b border-surface-border bg-white">
-        <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="site-bar">
+        <div className="site-container flex min-h-16 items-center justify-between gap-3">
           <BrandLogo size="sm" />
-          <Link to="/login" className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold text-military-red hover:bg-red-50">Вход с паролем</Link>
+          <Link to="/login" className="portal-button portal-secondary shrink-0">Вход с паролем</Link>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6">
-        <h1 className="text-xl font-bold text-navy-deep sm:text-2xl">Анонимный вход курсанта</h1>
-        <nav aria-label="Разделы" className="flex flex-wrap gap-1 rounded-xl border border-surface-border bg-white p-2">
+      <main className="site-container space-y-4 py-5 sm:py-8">
+        <div className="portal-ink rounded-[1.5rem] px-5 py-7 sm:px-9 sm:py-10">
+          <h1 className="display-serif text-3xl sm:text-5xl">Гостевой доступ</h1>
+          <p className="mt-2 text-sm text-slate-200 sm:text-base">Список дисциплин и электронная библиотека доступны без пароля.</p>
+        </div>
+        <nav aria-label="Разделы" className="portal-paper flex flex-wrap gap-1 p-2">
           <Link to="?section=courses" aria-current={!showSchedule ? 'page' : undefined} className={navClass}>
             <BookMarked className="h-4 w-4" aria-hidden="true" /> Курсы
           </Link>
@@ -66,9 +72,10 @@ export function GuestCadetPage() {
           </Link>
         </nav>
         {showSchedule ? (
-          <div className="space-y-2 rounded-xl border border-surface-border bg-white p-4">
+          <div className="portal-paper space-y-3 p-5">
+            <h2 className="text-lg font-bold tracking-tight text-navy-deep">Расписание занятий</h2>
             <p className="text-sm text-content-secondary">Войдите, чтобы увидеть расписание своей группы или взвода.</p>
-            <Link to="/login" className="inline-flex min-h-11 items-center text-sm font-semibold text-military-blue">Вход в кабинет</Link>
+            <Link to="/login" className="portal-button portal-primary">Вход в кабинет</Link>
           </div>
         ) : <GuestCourseList />}
       </main>

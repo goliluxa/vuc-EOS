@@ -37,7 +37,7 @@ export function CadetProfileSection({ user }: { user: CadetSessionUser | null })
 
   return (
     <div className="max-w-3xl space-y-4 pb-8">
-      <section aria-labelledby="personal-title" className="rounded-xl border border-surface-border bg-white p-4 shadow-sm sm:p-6">
+      <section aria-labelledby="personal-title" className="portal-paper p-4 sm:p-6">
         <h2 id="personal-title" className="flex items-center gap-2 text-lg font-bold text-navy-deep"><User className="h-5 w-5 text-military-blue" aria-hidden="true" /> Личные данные</h2>
         <dl className="my-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
           <div className="min-w-0"><dt className="text-content-secondary">Учебная группа</dt><dd className="break-words font-semibold text-navy-deep">{user.studyGroup || 'Не назначена'}</dd></div>

@@ -67,18 +67,3 @@ export interface CadetCourse {
   lessons: CourseLesson[];
   isDraft?: boolean;
 }
-
-export type GradeControlKind = 'Экзамен' | 'Диф. зачёт' | 'Зачёт';
-export type GradeValue = 'Отлично' | 'Хорошо' | 'Удовлетворительно' | 'Зачтено' | 'Не зачтено';
-
-export interface ZachetkaRecord {
-  id: string;
-  subject: string;
-  semester: 1 | 2 | 3 | 4 | 5; // 5 = Сборы / Итоговая аттестация
-  controlKind: GradeControlKind;
-  hours: number;
-  grade: GradeValue;
-  numericGrade?: 5 | 4 | 3;
-  passedDate: string;
-  instructor: string;
-}

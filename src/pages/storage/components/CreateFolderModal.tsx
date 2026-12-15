@@ -18,33 +18,24 @@ export const CreateFolderModal: React.FC<CreateFolderModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     if (isOpen) {
       setFolderName('');
       setError(null);
-      setIsSubmitting(false);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
+      if (!dialog.open) dialog.showModal();
+      inputRef.current?.focus();
+    } else {
+      dialog.close();
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const trimmed = folderName.trim();
 
     if (!trimmed) {
@@ -70,23 +61,27 @@ export const CreateFolderModal: React.FC<CreateFolderModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-deep/40 backdrop-blur-xs animate-fade-in">
-      <div
-        className="relative w-full max-w-md bg-white border border-surface-border rounded-xl shadow-xl overflow-hidden animate-scale-up"
-        role="dialog"
-        aria-modal="true"
-      >
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="create-folder-title"
+      className="w-[calc(100%-2rem)] max-w-md rounded-xl border border-surface-border bg-white p-0 shadow-xl backdrop:bg-navy-deep/50"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!isSubmitting) onClose();
+      }}
+    >
         <div className="flex items-center justify-between px-5 py-4 border-b border-surface-border bg-slate-50/50">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
               <FolderPlus className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-bold text-navy-deep">Создать новую папку</h3>
+            <h3 id="create-folder-title" className="text-sm font-bold text-navy-deep">Создать новую папку</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+            disabled={isSubmitting}
+            className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100"
             aria-label="Закрыть"
           >
             <X className="w-4 h-4" />
@@ -95,22 +90,25 @@ export const CreateFolderModal: React.FC<CreateFolderModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-content-secondary uppercase tracking-wider mb-1.5">
+            <label htmlFor="folder-name" className="mb-1.5 block text-sm font-semibold text-content-secondary">
               Название папки
             </label>
             <input
               ref={inputRef}
+              id="folder-name"
               type="text"
               value={folderName}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'folder-name-error' : undefined}
               onChange={(e) => {
                 setFolderName(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="Например: Методические материалы по тактике"
-              className="w-full px-3.5 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg outline-none focus:border-military-blue focus:ring-1 focus:ring-military-blue transition-colors text-navy-deep"
+              placeholder="Например, Учебные материалы"
+              className="min-h-11 w-full rounded-lg border border-surface-border px-3 text-sm text-navy-deep"
             />
             {error && (
-              <div className="flex items-center gap-1.5 mt-2 text-xs text-military-red animate-fade-in">
+              <div id="folder-name-error" role="alert" className="mt-2 flex items-center gap-1.5 text-sm text-military-red">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -122,20 +120,19 @@ export const CreateFolderModal: React.FC<CreateFolderModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+              className="portal-button portal-secondary"
             >
               Отмена
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !folderName.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-military-blue hover:bg-navy-deep rounded-lg transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="portal-button portal-primary disabled:opacity-50"
             >
               {isSubmitting ? 'Создание...' : 'Создать папку'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </dialog>
   );
 };
