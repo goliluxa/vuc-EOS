@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Users, LogOut, Shield, ArrowLeft, BookOpen, BookMarked } from 'lucide-react';
+import { LIBRARY_LINK } from '../../services/libraryLink';
 import { BrandLogo } from '../../components/BrandLogo';
 import { UsersTable } from './components/UsersTable';
 import { CreateUserModal } from './components/CreateUserModal';
@@ -57,7 +58,7 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
           <nav aria-label="Панель управления" className="space-y-1 px-3 py-4">
             <span aria-current="page" className="workspace-link"><Users size={17} aria-hidden="true" /> Пользователи</span>
             <Link to="/cadet/lms?section=courses" className="workspace-link"><BookMarked size={17} aria-hidden="true" /> Курсы</Link>
-            <Link to="/library" className="workspace-link"><BookOpen size={17} aria-hidden="true" /> Библиотека</Link>
+            <a href={LIBRARY_LINK} className="workspace-link"><BookOpen size={17} aria-hidden="true" /> Библиотека</a>
           </nav>
         </div>
 

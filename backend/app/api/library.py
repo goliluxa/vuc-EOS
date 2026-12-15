@@ -5,6 +5,7 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Path, Query, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from ..services.auth import SessionCookie, require_admin, token_digest
@@ -111,6 +112,16 @@ def categories():
 
 def card(book: Book) -> BookCard:
     return BookCard(**book.model_dump(), open_url=f"{library_origin()}/api/books/{book.id}/view")
+
+
+@router.get("/open", include_in_schema=False)
+def open_library(book: str = "", category: str = ""):
+    path = "/"
+    if re.fullmatch(r"[1-9][0-9]{0,18}", book):
+        path = f"/book/{book}"
+    elif re.fullmatch(r"[1-9][0-9]{0,18}", category):
+        path = f"/category/{category}"
+    return RedirectResponse(f"{library_origin()}{path}", status_code=302)
 
 
 @router.get("/books", response_model=BookPage)

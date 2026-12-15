@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../../components/BrandLogo';
 import { errorMessage } from '../../services/api';
 import { courseService, CourseOverview } from '../../services/courseService';
+import { LIBRARY_LINK } from '../../services/libraryLink';
 const navClass = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-navy-deep hover:bg-slate-100 aria-[current=page]:bg-navy-deep aria-[current=page]:text-white';
 
 function GuestCourseList() {
@@ -67,9 +68,9 @@ export function GuestCadetPage() {
           <Link to="?section=schedule" aria-current={showSchedule ? 'page' : undefined} className={navClass}>
             <Calendar className="h-4 w-4" aria-hidden="true" /> Расписание
           </Link>
-          <Link to={`/library?from=${showSchedule ? 'guest-schedule' : 'guest'}`} className={navClass}>
+          <a href={LIBRARY_LINK} className={navClass}>
             <BookOpen className="h-4 w-4" aria-hidden="true" /> Библиотека
-          </Link>
+          </a>
         </nav>
         {showSchedule ? (
           <div className="portal-paper space-y-3 p-5">

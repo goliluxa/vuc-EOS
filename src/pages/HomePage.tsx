@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BookOpen, Globe, Send, Users } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { LIBRARY_LINK } from '../services/libraryLink';
 
 const resources = [
+  { title: 'Электронная библиотека', url: LIBRARY_LINK, icon: BookOpen },
   { title: 'Официальный сайт ВУЦ', url: 'https://vuc.chuvsu.ru/', icon: Globe },
   { title: 'ВКонтакте', url: 'https://vk.com/club228363763', icon: Users },
   { title: 'Telegram', url: 'https://t.me/mtc_at_csu', icon: Send },
@@ -40,13 +42,6 @@ export function HomePage() {
         <nav id="resources" aria-labelledby="resources-heading">
           <h2 id="resources-heading" className="mb-3 text-lg font-bold tracking-tight text-navy-deep">Ресурсы ВУЦ</h2>
           <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-            <li className="min-w-0">
-              <Link to="/library?from=home" className="resource-tile">
-                <span className="portal-icon max-sm:h-8 max-sm:w-8"><BookOpen size={19} aria-hidden="true" /></span>
-                <span className="min-w-0 break-words">Электронная библиотека</span>
-                <ArrowRight className="ml-auto hidden h-4 w-4 shrink-0 text-military-blue sm:block" aria-hidden="true" />
-              </Link>
-            </li>
             {resources.map(({ title, url, icon: Icon }) => (
               <li key={title} className="min-w-0">
                 <a href={url} className="resource-tile">

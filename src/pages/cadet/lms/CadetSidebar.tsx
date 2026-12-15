@@ -1,6 +1,7 @@
 import { ArrowLeft, Award, BookMarked, BookOpen, Calendar, CalendarCheck, FolderArchive, UserCircle, Users, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../../../components/BrandLogo';
+import { LIBRARY_LINK } from '../../../services/libraryLink';
 import { UserRole } from '../../../types/admin';
 
 export type CadetLmsSection = 'schedule' | 'courses' | 'grades' | 'storage' | 'personnel' | 'profile' | 'events';
@@ -40,7 +41,7 @@ export function CadetSidebar({ activeSection, onSelectSection, userRole = 'cadet
               <Icon size={17} className="shrink-0" aria-hidden="true" />{label}
             </button>
           ))}
-          <Link to="/library" className="workspace-link"><BookOpen size={17} aria-hidden="true" /> Библиотека</Link>
+          <a href={LIBRARY_LINK} className="workspace-link"><BookOpen size={17} aria-hidden="true" /> Библиотека</a>
         </nav>
       </div>
       <div className="border-t border-white/10 p-3">

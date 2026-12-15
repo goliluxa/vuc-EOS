@@ -9,7 +9,7 @@ import { CadetPortalPage } from './pages/cadet/CadetPortalPage';
 import { GuestCadetPage } from './pages/cadet/GuestCadetPage';
 import { CadetLmsPage } from './pages/cadet/lms/CadetLmsPage';
 import { StoragePage } from './pages/storage/StoragePage';
-import { LibraryPage } from './pages/library/LibraryPage';
+import { LibraryRedirect } from './pages/library/LibraryRedirect';
 
 export const App: React.FC = () => {
   return (
@@ -24,7 +24,7 @@ export const App: React.FC = () => {
         <Route path="/cadet/lms" element={<RequireAuth><CadetLmsPage /></RequireAuth>} />
         <Route path="/lms" element={<Navigate to="/cadet/lms" replace />} />
         <Route path="/storage" element={<RequireAuth roles={['teacher', 'admin']}><StoragePage /></RequireAuth>} />
-        <Route path="/library" element={<LibraryPage />} />
+        <Route path="/library" element={<LibraryRedirect />} />
         <Route path="/settingpanel" element={<RequireAuth roles={['admin']}><SettingPanelPage /></RequireAuth>} />
         <Route path="/settingspanel" element={<Navigate to="/settingpanel" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

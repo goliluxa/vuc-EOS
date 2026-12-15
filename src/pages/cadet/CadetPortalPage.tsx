@@ -2,6 +2,7 @@ import { ArrowRight, BookMarked, BookOpen, CalendarDays, LogOut, Settings, UserR
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../../components/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
+import { LIBRARY_LINK } from '../../services/libraryLink';
 
 const titles = { admin: 'Управление порталом', teacher: 'Кабинет преподавателя', cadet: 'Кабинет курсанта' };
 
@@ -17,7 +18,7 @@ export function CadetPortalPage() {
   const entries = [
     { path: '/cadet/lms?section=schedule', title: 'Расписание', detail: 'Занятия на текущую и следующие недели', icon: CalendarDays },
     { path: '/cadet/lms?section=courses', title: 'Дисциплины и темы', detail: user.role === 'cadet' ? 'Программа и материалы занятий' : 'Учебные программы и публикация тем', icon: BookMarked },
-    { path: '/library', title: 'Электронная библиотека', detail: 'Поиск по каталогу и открытие изданий', icon: BookOpen },
+    { path: LIBRARY_LINK, title: 'Электронная библиотека', detail: 'Поиск по каталогу и открытие изданий', icon: BookOpen },
     user.role === 'admin'
       ? { path: '/settingpanel', title: 'Управление пользователями', detail: 'Учётные записи, группы и взводы', icon: Settings }
       : { path: '/cadet/lms?section=profile', title: 'Профиль', detail: 'Персональные данные и настройки входа', icon: UserRound },
@@ -45,7 +46,7 @@ export function CadetPortalPage() {
         </section>
         <nav aria-label="Разделы кабинета" className="grid gap-3 sm:grid-cols-2">
           {entries.map(({ path, title, detail, icon: Icon }) => (
-            <Link to={path} key={path} className="portal-paper group flex items-start gap-4 p-4 transition-all hover:-translate-y-0.5 hover:border-navy-brand/40 sm:p-5">
+            <Link to={path} reloadDocument={path === LIBRARY_LINK} key={path} className="portal-paper group flex items-start gap-4 p-4 transition-all hover:-translate-y-0.5 hover:border-navy-brand/40 sm:p-5">
               <span className="portal-icon"><Icon size={22} aria-hidden="true" /></span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-bold tracking-tight text-navy-deep sm:text-lg">{title}</h2>
