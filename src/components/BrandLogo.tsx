@@ -52,7 +52,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <Link
         to={to}
         className="group inline-flex items-center focus-visible:rounded-md focus-visible:outline-none"
-        aria-label="На главную страницу ИОС ВУЦ"
+        aria-label="На главную страницу"
       >
         {content}
       </Link>

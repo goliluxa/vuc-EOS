@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BookMarked, BookOpen, Calendar, ExternalLink } from 'lucide-react';
+import { BookMarked, BookOpen, Calendar } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../../components/BrandLogo';
 import { errorMessage } from '../../services/api';
 import { courseService, CourseOverview } from '../../services/courseService';
-import { getLibraryUrl } from '../../services/libraryService';
-import { CadetScheduleSection } from './lms/CadetScheduleSection';
-
-const platoons = ['141', '142'];
 const navClass = 'inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-navy-deep hover:bg-blue-50 aria-[current=page]:bg-blue-50 aria-[current=page]:text-military-blue';
 
 function GuestCourseList() {
@@ -45,10 +41,8 @@ function GuestCourseList() {
 }
 
 export function GuestCadetPage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const showSchedule = params.get('section') === 'schedule';
-  const platoon = platoons.find((number) => number === params.get('platoon')) ?? platoons[0];
-  const scheduleUrl = `?section=schedule&platoon=${platoon}`;
 
   return (
     <div className="min-h-screen bg-surface-bg text-content-primary">
@@ -61,31 +55,21 @@ export function GuestCadetPage() {
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6">
         <h1 className="text-xl font-bold text-navy-deep sm:text-2xl">Анонимный вход курсанта</h1>
         <nav aria-label="Разделы" className="flex flex-wrap gap-1 rounded-xl border border-surface-border bg-white p-2">
-          <Link to={`?section=courses&platoon=${platoon}`} aria-current={!showSchedule ? 'page' : undefined} className={navClass}>
+          <Link to="?section=courses" aria-current={!showSchedule ? 'page' : undefined} className={navClass}>
             <BookMarked className="h-4 w-4" aria-hidden="true" /> Курсы
           </Link>
-          <Link to={scheduleUrl} aria-current={showSchedule ? 'page' : undefined} className={navClass}>
+          <Link to="?section=schedule" aria-current={showSchedule ? 'page' : undefined} className={navClass}>
             <Calendar className="h-4 w-4" aria-hidden="true" /> Расписание
           </Link>
-          <a href={getLibraryUrl('guest')} target="_blank" rel="noopener noreferrer" aria-label="Библиотека (откроется в новой вкладке)" className={navClass}>
-            <BookOpen className="h-4 w-4" aria-hidden="true" /> Библиотека <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          <Link to={`/library?from=${showSchedule ? 'guest-schedule' : 'guest'}`} className={navClass}>
+            <BookOpen className="h-4 w-4" aria-hidden="true" /> Библиотека
+          </Link>
         </nav>
         {showSchedule ? (
-          <>
-            <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-navy-deep">
-              <label htmlFor="guest-platoon">Взвод</label>
-              <select
-                id="guest-platoon"
-                className="min-h-11 rounded-md border border-surface-border bg-white px-3"
-                value={platoon}
-                onChange={(event) => setParams({ section: 'schedule', platoon: event.target.value })}
-              >
-                {platoons.map((number) => <option key={number} value={number}>{number}</option>)}
-              </select>
-            </div>
-            <CadetScheduleSection key={platoon} initialPlatoon={`Взвод ${platoon}`} />
-          </>
+          <div className="space-y-2 rounded-xl border border-surface-border bg-white p-4">
+            <p className="text-sm text-content-secondary">Войдите, чтобы увидеть расписание своей группы или взвода.</p>
+            <Link to="/login" className="inline-flex min-h-11 items-center text-sm font-semibold text-military-blue">Вход в кабинет</Link>
+          </div>
         ) : <GuestCourseList />}
       </main>
     </div>

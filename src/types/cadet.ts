@@ -68,29 +68,6 @@ export interface CadetCourse {
   isDraft?: boolean;
 }
 
-export interface ScheduleSession {
-  id: string;
-  sessionNumber: number;
-  time: string;
-  subject: string;
-  topic: string;
-  instructor: string;
-  classroom: string;
-  type: 'Лекция' | 'Практическое занятие' | 'Тренировка' | 'Самоподготовка';
-}
-
-export interface ScheduleDay {
-  id: string;
-  dayNumber: number; // 1 to 16
-  date: string;
-  isoDate?: string; // YYYY-MM-DD
-  monthKey?: 'sep' | 'oct' | 'nov' | 'dec';
-  monthName?: string;
-  dayOfWeek: 'Понедельник' | 'Суббота';
-  platoon: string;
-  sessions: ScheduleSession[];
-}
-
 export type GradeControlKind = 'Экзамен' | 'Диф. зачёт' | 'Зачёт';
 export type GradeValue = 'Отлично' | 'Хорошо' | 'Удовлетворительно' | 'Зачтено' | 'Не зачтено';
 

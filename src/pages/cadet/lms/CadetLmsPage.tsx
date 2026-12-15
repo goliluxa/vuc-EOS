@@ -23,7 +23,7 @@ export const CadetLmsPage: React.FC = () => {
   const section = params.get('section');
   const sections: CadetLmsSection[] = isCadet
     ? ['schedule', 'courses', 'grades', 'profile']
-    : ['courses', 'grades', 'storage', 'profile', 'events', 'personnel'];
+    : ['schedule', 'courses', 'grades', 'storage', 'profile', 'events', 'personnel'];
   const activeSection = sections.find((item) => item === section) ?? (isCadet ? 'schedule' : 'courses');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -104,7 +104,7 @@ export const CadetLmsPage: React.FC = () => {
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-3 sm:py-4">
           {activeSection === 'schedule' && (
-            <CadetScheduleSection initialPlatoon={currentCadet?.platoon || currentCadet?.studyGroup || ''} />
+            <CadetScheduleSection canEdit={canManageCourses} />
           )}
           {activeSection === 'courses' && (
             <CadetCoursesSection

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, BookMarked, UserCircle, CalendarCheck, ArrowLeft, FolderArchive, Users, Award } from 'lucide-react';
+import { Calendar, BookMarked, BookOpen, UserCircle, CalendarCheck, ArrowLeft, FolderArchive, Users, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSiteSettings } from '../../../context/SiteSettingsContext';
 
@@ -39,7 +39,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
             />
             <div className="flex flex-col min-w-0">
               <span className="text-xs font-bold uppercase tracking-wider text-military-red leading-tight truncate">
-                ИОС ВУЦ
+                Учебный портал ВУЦ
               </span>
               <span className="text-[11px] text-content-secondary leading-tight truncate">
                 Учебный портал
@@ -50,8 +50,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
 
         {/* Navigation Items */}
         <nav className="p-2 space-y-1">
-          {/* 1. Расписание занятий (только для курсантов) */}
-          {isCadet && (
+          {/* 1. Расписание занятий */}
             <button
               type="button"
               onClick={() => onSelectSection('schedule')}
@@ -69,7 +68,6 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
               />
               <span>Учебная деятельность</span>
             </button>
-          )}
 
           {/* 2. Курсы */}
           <button
@@ -89,6 +87,10 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
             />
             <span>Курсы</span>
           </button>
+          <Link to="/library" className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-xs font-medium text-content-primary hover:bg-slate-100 sm:text-sm">
+            <BookOpen className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            Библиотека
+          </Link>
 
           {/* 2.1 Успеваемость (Зачётка) - только для курсантов */}
           {isCadet && (

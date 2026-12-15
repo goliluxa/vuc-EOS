@@ -60,9 +60,9 @@ export const CadetMaterialCard: React.FC<CadetMaterialCardProps> = ({
             {material.title}
           </h4>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-content-secondary mt-1">
-            <span className="font-mono text-slate-600 truncate max-w-[200px] sm:max-w-none">
+            {material.fileName && material.fileName !== material.title && <span className="font-mono text-slate-600 truncate max-w-[200px] sm:max-w-none">
               {material.fileName}
-            </span>
+            </span>}
             {material.fileSize && <span className="font-medium text-slate-700">{material.fileSize}</span>}
             <span
               className={`px-1.5 py-0.2 rounded text-[10px] font-bold border uppercase tracking-wider ${getFormatBadgeStyle(
