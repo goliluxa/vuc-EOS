@@ -7,6 +7,7 @@ interface BrandLogoProps {
   to?: string;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  inverse?: boolean;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -14,6 +15,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   to = '/',
   className = '',
   size = 'md',
+  inverse = false,
 }) => {
   const { logoUrl } = useSiteSettings();
   const sizeClasses = {
@@ -34,12 +36,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       />
       <div className="flex flex-col min-w-0 justify-center">
         <span
-          className={`${sizeClasses.red} uppercase font-bold text-military-red tracking-wider leading-tight`}
+          className={`${sizeClasses.red} uppercase font-bold tracking-wider leading-tight ${inverse ? 'text-[#dce8bb]' : 'text-navy-brand'}`}
         >
           ВОЕННЫЙ УЧЕБНЫЙ ЦЕНТР
         </span>
         <span
-          className={`${sizeClasses.main} font-bold text-content-primary leading-tight`}
+          className={`${sizeClasses.main} font-bold leading-tight ${inverse ? 'text-slate-100' : 'text-content-primary'}`}
         >
           ЧГУ им. И. Н. Ульянова
         </span>
@@ -52,7 +54,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <Link
         to={to}
         className="group inline-flex items-center focus-visible:rounded-md focus-visible:outline-none"
-        aria-label="На главную страницу"
+        aria-label={to === '/' ? 'На главную страницу' : 'В кабинет'}
       >
         {content}
       </Link>

@@ -140,15 +140,12 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
       )}
 
       {/* Lessons and Materials Section */}
-      <div className="bg-white border border-surface-border rounded-xl shadow-card p-5 sm:p-6 space-y-4">
+      <div className="portal-paper space-y-4 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-border">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-navy-deep">
-              Тематический план и учебные материалы курса
+              Программа и материалы
             </h2>
-            <p className="text-xs text-content-secondary mt-0.5">
-              Нажмите на занятие для просмотра лекционных презентаций, методичек и вопросов самоконтроля
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">

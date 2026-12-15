@@ -1,6 +1,7 @@
 import React from 'react';
 import { Menu, LogOut, User } from 'lucide-react';
 import { CadetSessionUser } from '../../../types/cadet';
+import { roleLabels } from '../../../types/admin';
 
 interface CadetTopbarProps {
   title: string;
@@ -17,20 +18,21 @@ export const CadetTopbar: React.FC<CadetTopbarProps> = ({
   onOpenMobileMenu,
   onLogout,
 }) => {
+  const unit = cadet?.role === 'cadet' ? cadet.studyGroup || cadet.platoon : cadet?.unitOrDepartment;
   return (
-    <header className="h-14 bg-white/95 backdrop-blur-md border-b border-surface-border sticky top-0 z-20 shadow-xs flex items-center justify-between px-4 sm:px-6">
-      <div className="flex items-center gap-3">
+    <header className="workspace-bar flex min-h-16 items-center justify-between gap-2 px-3 py-1.5 sm:px-7 lg:min-h-[4.75rem] lg:px-8">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden p-2 text-content-secondary hover:text-navy-deep rounded-md hover:bg-slate-100"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-navy-brand hover:bg-slate-100 lg:hidden"
           aria-label="Открыть меню"
         >
           <Menu className="w-5 h-5" />
         </button>
 
         <div>
-          <h1 className="text-base sm:text-lg font-bold text-navy-deep leading-tight">
+          <h1 className="break-words text-base font-bold leading-tight tracking-tight text-navy-deep sm:text-xl">
             {title}
           </h1>
           {description && (
@@ -41,32 +43,26 @@ export const CadetTopbar: React.FC<CadetTopbarProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 text-xs">
-          <div className="w-7 h-7 rounded-full bg-blue-50 text-military-blue flex items-center justify-center font-bold">
-            <User className="w-3.5 h-3.5" />
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {cadet && <div className="hidden items-center gap-2 text-xs sm:flex">
+          <div className="portal-icon h-9 w-9">
+            <User size={17} aria-hidden="true" />
           </div>
           <div className="hidden sm:flex flex-col text-left">
-            <span className="font-semibold text-navy-deep leading-tight">
-              {cadet?.fullName || 'Пользователь'}
+            <span className="max-w-[13rem] truncate font-semibold leading-tight text-navy-deep" title={cadet.fullName}>
+              {cadet.fullName}
             </span>
-            <span className="text-[11px] text-content-secondary leading-tight">
-              {cadet?.unitOrDepartment || 'Группа 141'}
-              {cadet?.militaryRank && (
-                <>
-                  <span className="mx-1 text-slate-300">•</span>
-                  <span className="font-medium text-military-blue">{cadet.militaryRank}</span>
-                </>
-              )}
+            <span className="text-xs leading-tight text-content-secondary">
+              {[unit, roleLabels[cadet.role]].filter(Boolean).join(' · ')}
             </span>
           </div>
-        </div>
+        </div>}
 
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-military-red hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors"
-          title="Завершить сеанс"
+          className="portal-button portal-secondary px-3"
+          aria-label="Выйти"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Выйти</span>

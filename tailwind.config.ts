@@ -6,22 +6,22 @@ export default {
     extend: {
       colors: {
         navy: {
-          deep: '#071E3D',
-          brand: '#0F3A78',
+          deep: '#15263B',
+          brand: '#2C517A',
         },
         military: {
-          blue: '#2563EB',
-          red: '#DC2626',
-          redHover: '#B91C1C',
+          blue: '#285681',
+          red: '#AB2F3D',
+          redHover: '#8D2431',
         },
         surface: {
-          bg: '#F8FAFC',
+          bg: '#F5F5F1',
           card: '#FFFFFF',
-          border: '#E2E8F0',
+          border: '#E0E4E3',
         },
         content: {
-          primary: '#0F172A',
-          secondary: '#64748B',
+          primary: '#162739',
+          secondary: '#526479',
         },
       },
       fontFamily: {

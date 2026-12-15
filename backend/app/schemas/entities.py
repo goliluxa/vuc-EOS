@@ -128,3 +128,12 @@ class EventOut(BaseModel):
     class Config:
         from_attributes = True
 
+
+class CadetGradeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    subject: str
+    grade_val: str
+    semester: int | None
+

@@ -80,7 +80,7 @@ export function CadetCoursesSection({ selectedCourseId, selectedTopicId, selecte
           {importNotice && <p role="status" className="text-sm text-content-secondary">{importNotice}</p>}
         </div>
       )}
-      <CadetCoursesList courses={courses} onSelectCourse={onSelectCourse} onCourseCreated={updateCourse} isTeacher instructorName={instructorName} />
+      <CadetCoursesList courses={courses} onSelectCourse={onSelectCourse} onCourseCreated={updateCourse} instructorName={instructorName} />
     </div>
   );
 }
