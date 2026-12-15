@@ -1,117 +1,21 @@
-import React from 'react';
-import { MapPin, User, Utensils } from 'lucide-react';
-import { ScheduleSession } from '../../../types/cadet';
+import { MapPin, Pencil, User } from 'lucide-react';
+import { ScheduleEntry } from '../../../services/scheduleService';
 
-interface CadetSessionRowProps {
-  session: ScheduleSession;
-  isFirst?: boolean;
-  isLast?: boolean;
+export function CadetSessionRow({ entry, onEdit }: { entry: ScheduleEntry; onEdit?: () => void }) {
+  return (
+    <li className="grid gap-1.5 border-t border-surface-border py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4">
+      <div className="whitespace-nowrap text-sm font-bold tabular-nums text-military-blue">
+        <time dateTime={entry.starts_at}>{entry.starts_at}</time>–<time dateTime={entry.ends_at}>{entry.ends_at}</time>
+      </div>
+      <div className="min-w-0 space-y-1">
+        <p className="break-words text-sm font-semibold text-navy-deep">{entry.discipline}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-content-secondary">
+          <span className="inline-flex items-center gap-1.5"><User className="h-4 w-4 shrink-0" aria-hidden="true" />{entry.instructor}</span>
+          <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />{entry.location}</span>
+          {onEdit && <span>{[entry.study_group, entry.platoon].filter(Boolean).join(' · ')}</span>}
+        </div>
+      </div>
+      {onEdit && <button type="button" onClick={onEdit} aria-label={`Изменить занятие «${entry.discipline}»`} className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-military-blue hover:bg-blue-50"><Pencil className="h-4 w-4" aria-hidden="true" /> Изменить</button>}
+    </li>
+  );
 }
-
-export const CadetSessionRow: React.FC<CadetSessionRowProps> = ({
-  session,
-  isFirst = false,
-  isLast = false,
-}) => {
-  const isInspection = session.sessionNumber === 0;
-
-  return (
-    <div className="flex items-start gap-3 sm:gap-6 py-4 sm:py-5 border-b border-slate-100 last:border-b-0 group">
-      {/* 1. Left Column: Time & Duration */}
-      <div className="w-28 sm:w-36 shrink-0 text-left">
-        <div className="font-mono text-sm sm:text-base font-bold tracking-tight text-navy-deep">
-          {session.time}
-        </div>
-        <div className="text-xs text-slate-500 font-medium mt-0.5">
-          {isInspection ? '20 минут' : `${session.sessionNumber}-я пара  •  1 ч 35 мин`}
-        </div>
-      </div>
-
-      {/* 2. Timeline Track: Vertical connector & Dot */}
-      <div className="relative self-stretch flex flex-col items-center justify-start w-6 shrink-0">
-        {/* Connector line above dot */}
-        {!isFirst && (
-          <div className="w-0.5 absolute top-0 h-4.5 bg-slate-200" />
-        )}
-        {/* Connector line below dot */}
-        {!isLast && (
-          <div className="w-0.5 absolute top-4.5 bottom-0 bg-slate-200" />
-        )}
-        {/* Dot bullet */}
-        <div className="relative z-10 mt-2">
-          {isInspection ? (
-            <span className="block w-2.5 h-2.5 rounded-full bg-slate-300 ring-4 ring-white" />
-          ) : (
-            <span className="block w-2.5 h-2.5 rounded-full bg-military-blue ring-4 ring-white" />
-          )}
-        </div>
-      </div>
-
-      {/* 3. Middle & Right: Subject, Topic & Location/Instructor */}
-      <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start justify-between gap-3 lg:gap-6">
-        {/* Middle: Subject & Topic */}
-        <div className="flex-1 min-w-0">
-          <h4 className="text-sm sm:text-base font-bold text-navy-deep leading-snug mb-1">
-            {session.subject}
-          </h4>
-          <p className="text-xs sm:text-sm text-slate-500 leading-normal font-normal">
-            {session.topic}
-          </p>
-        </div>
-
-        {/* Right: Location & Instructor */}
-        <div className="lg:w-60 shrink-0 flex flex-col justify-center gap-1.5 text-xs sm:text-sm">
-          <div className="flex items-center gap-2 font-medium text-slate-800">
-            <MapPin className="w-4 h-4 text-military-blue shrink-0" />
-            <span className="break-words">{session.classroom}</span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-600">
-            <User className="w-4 h-4 text-slate-400 shrink-0" />
-            <span className="break-words">{session.instructor}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export const CadetLunchRow: React.FC = () => {
-  return (
-    <div className="flex items-start gap-3 sm:gap-6 py-4 sm:py-5 border-b border-slate-100">
-      {/* 1. Left: Time & Duration */}
-      <div className="w-28 sm:w-36 shrink-0 text-left">
-        <div className="font-mono text-sm sm:text-base font-bold text-navy-deep tracking-tight">
-          12:20 — 13:15
-        </div>
-        <div className="text-xs text-slate-500 font-medium mt-0.5">
-          55 минут
-        </div>
-      </div>
-
-      {/* 2. Timeline bullet */}
-      <div className="relative self-stretch flex flex-col items-center justify-start w-6 shrink-0">
-        <div className="w-0.5 absolute top-0 h-4.5 bg-slate-200" />
-        <div className="w-0.5 absolute top-4.5 bottom-0 bg-slate-200" />
-        <div className="relative z-10 mt-2">
-          <span className="block w-2.5 h-2.5 rounded-full bg-slate-300 ring-4 ring-white" />
-        </div>
-      </div>
-
-      {/* 3. Middle: Lunch title & cafeteria */}
-      <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start justify-between gap-3 lg:gap-6">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 font-bold text-navy-deep text-sm sm:text-base mb-1">
-            <Utensils className="w-4 h-4 text-slate-600 shrink-0" />
-            <span>Обеденный перерыв</span>
-          </div>
-          <div className="text-xs sm:text-sm text-slate-500 font-normal">
-            Столовая ВУЦ
-          </div>
-        </div>
-
-        {/* Empty right column to keep timeline column alignment */}
-        <div className="lg:w-60 shrink-0 hidden lg:block" />
-      </div>
-    </div>
-  );
-};

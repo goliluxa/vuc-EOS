@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle, ChevronsUpDown, Plus, ArrowUp, ArrowDown, Trash2, Edit3, Eye, FolderPlus } from 'lucide-react';
-import { CadetCourse, LessonMaterial } from '../../../types/cadet';
+import { CadetCourse, CourseLesson, CourseSection, LessonMaterial } from '../../../types/cadet';
 import { CadetCourseHero } from './CadetCourseHero';
 import { CadetLessonItem } from './CadetLessonItem';
 import { CadetMaterialPreviewModal } from './CadetMaterialPreviewModal';
 import { AddLessonModal } from './AddLessonModal';
+import { CreateCourseModal } from './CreateCourseModal';
 import { errorMessage } from '../../../services/api';
 import { courseService, groupCourseLessons, openMaterial } from '../../../services/courseService';
 
@@ -26,8 +27,10 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
   const currentCourse = course;
   const [pending, setPending] = useState(false);
   const [issue, setIssue] = useState('');
-  const [materialForTopic, setMaterialForTopic] = useState<string | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [materialEditor, setMaterialEditor] = useState<{ lessonId: string; material?: LessonMaterial } | null>(null);
+  const [topicEditor, setTopicEditor] = useState<CourseLesson | 'new' | null>(null);
+  const [sectionEditor, setSectionEditor] = useState<CourseSection | 'new' | null>(null);
+  const [courseSettings, setCourseSettings] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [expandedLessonId, setExpandedLessonId] = useState<string>(
     course.lessons[0]?.id || ''
@@ -54,6 +57,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
   const mutate = async (action: () => Promise<CadetCourse>, notice?: string) => {
     setPending(true);
     setIssue('');
+    setActionNotice(null);
     try {
       const updated = await action();
       onCourseChange(updated);
@@ -65,11 +69,6 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
     } finally {
       setPending(false);
     }
-  };
-
-  const handleAddSection = () => {
-    const title = window.prompt('Название нового раздела')?.trim();
-    if (title && !pending) void mutate(() => courseService.addSectionToCourse(course.id, title), 'Раздел добавлен.').catch(() => undefined);
   };
 
   const handleDeleteLesson = (lessonId: string, lessonTitle: string) => {
@@ -155,41 +154,48 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             {isTeacher && (
               <>
+                <button type="button" disabled={pending} onClick={() => setCourseSettings(true)} className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-semibold text-military-blue">
+                  Настройки дисциплины
+                </button>
                 <button
                   type="button"
-                  onClick={() => setIsEditMode(!isEditMode)}
+                  disabled={pending}
+                  onClick={() => {
+                    setIsEditMode(!isEditMode);
+                    setSectionEditor(null);
+                    setMaterialEditor(null);
+                  }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-md transition-colors shadow-2xs cursor-pointer ${
                     isEditMode
                       ? 'bg-amber-600 text-white hover:bg-amber-700'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
                   }`}
-                  title="Переключить режим редактирования (как в Moodle)"
                 >
                   {isEditMode ? <Eye className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
-                  <span>{isEditMode ? 'Глазами курсанта' : 'Режим редактирования'}</span>
+                  <span>{isEditMode ? 'Закрыть редактирование' : 'Редактировать программу'}</span>
                 </button>
 
                 {isEditMode && (
                   <button
                     type="button"
-                    onClick={handleAddSection}
+                    onClick={() => setSectionEditor('new')}
                     disabled={pending}
                     className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-md transition-colors"
                     title="Добавить модуль/раздел"
                   >
                     <FolderPlus className="w-3.5 h-3.5 text-military-blue" />
-                    <span>Раздел</span>
+                    <span>Добавить раздел</span>
                   </button>
                 )}
 
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={() => setTopicEditor('new')}
                 disabled={pending}
                 className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-white bg-military-blue hover:bg-navy-deep rounded-md transition-colors shadow-2xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Добавить занятие</span>
+                <span>Добавить тему</span>
               </button>
               </>
             )}
@@ -208,23 +214,34 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
           </div>
         </div>
 
-        {/* Lessons List */}
+        {isEditMode && sectionEditor && (
+          <form key={sectionEditor === 'new' ? 'new' : sectionEditor.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-surface-border bg-slate-50 p-3" onSubmit={(event) => {
+            event.preventDefault();
+            const title = String(new FormData(event.currentTarget).get('title') ?? '').trim();
+            if (pending || !title) return;
+            const save = sectionEditor === 'new'
+              ? () => courseService.addSectionToCourse(course.id, title)
+              : () => courseService.renameSection(course.id, sectionEditor.id, title);
+            void mutate(save, 'Раздел сохранён.').then(() => setSectionEditor(null)).catch(() => undefined);
+          }}>
+            <label className="grid grow gap-1 text-sm font-medium">Название раздела<input autoFocus name="title" defaultValue={sectionEditor === 'new' ? '' : sectionEditor.title} required maxLength={255} className="min-h-11 rounded-lg border border-surface-border px-3" /></label>
+            <button type="submit" disabled={pending} className="min-h-11 rounded-lg bg-military-blue px-3 text-sm font-semibold text-white">Сохранить раздел</button>
+            <button type="button" disabled={pending} onClick={() => setSectionEditor(null)} className="min-h-11 px-2 text-sm text-military-blue">Закрыть</button>
+          </form>
+        )}
         <div className="space-y-3">
           {groups.map((section) => (
             <section key={section.id} className="space-y-2">
-              <h3 className="text-sm font-bold text-navy-deep">{section.title}</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-navy-deep">{section.title}</h3>
+                {isEditMode && section.id !== 'unassigned' && <button type="button" disabled={pending} onClick={() => setSectionEditor(section)} className="min-h-11 px-2 text-sm text-military-blue underline">Переименовать раздел</button>}
+              </div>
               {!section.lessons.length && <p className="text-sm text-content-secondary">В разделе пока нет тем.</p>}
               {section.lessons.map((lesson, idx) => (
             <div key={lesson.id} className="relative group/edit">
             <CadetLessonItem
               lesson={lesson}
-              isTeacher={isEditMode}
-              onStatusChange={(newStatus) => {
-                if (pending) return;
-                const scheduledDate = newStatus === 'scheduled' ? window.prompt('Дата открытия темы (ГГГГ-ММ-ДД)', /^\\d{4}-\\d{2}-\\d{2}$/.test(lesson.scheduledDate ?? '') ? lesson.scheduledDate : '')?.trim() : undefined;
-                if (newStatus === 'scheduled' && !scheduledDate) return;
-                void mutate(() => courseService.updateLessonStatus(course.id, lesson.id, newStatus, scheduledDate), 'Доступ к теме обновлён.').catch(() => undefined);
-              }}
+              isTeacher={isTeacher}
               isExpanded={lesson.id === expandedLessonId}
               onToggleExpand={() =>
                 setExpandedLessonId(
@@ -274,24 +291,40 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
-                <button type="button" disabled={pending} onClick={() => setMaterialForTopic(lesson.id)} className="min-h-9 text-xs font-semibold text-military-blue underline">Добавить материал</button>
+                <button type="button" disabled={pending} onClick={() => setTopicEditor(lesson)} className="min-h-11 px-2 text-sm font-semibold text-military-blue">Настройки темы</button>
+                <button type="button" disabled={pending} onClick={() => setMaterialEditor({ lessonId: lesson.id })} className="min-h-11 px-2 text-sm font-semibold text-military-blue">Добавить материал</button>
+                {lesson.materials.length > 0 && (
+                  <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-content-secondary">
+                    Изменить материал
+                    <select className="max-w-full rounded-lg border border-surface-border px-2 py-2 text-sm" disabled={pending} value={materialEditor?.lessonId === lesson.id ? materialEditor.material?.id ?? '' : ''} onChange={(event) => {
+                      const material = lesson.materials.find((item) => item.id === event.target.value);
+                      setMaterialEditor(material ? { lessonId: lesson.id, material } : null);
+                    }}>
+                      <option value="">Выберите карточку</option>
+                      {lesson.materials.map((material) => <option key={material.id} value={material.id}>{material.title}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
             )}
-            {materialForTopic === lesson.id && (
-              <form className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-surface-border bg-slate-50 p-3" onSubmit={(event) => {
+            {materialEditor?.lessonId === lesson.id && (
+              <form key={materialEditor.material?.id ?? 'new'} className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-surface-border bg-slate-50 p-3" onSubmit={(event) => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
                 const title = String(data.get('title') ?? '').trim();
                 const url = String(data.get('url') ?? '').trim();
                 if (pending || !title || !url) return;
-                void mutate(() => courseService.addMaterial(course.id, lesson.id, {
+                const material = materialEditor.material;
+                const save = material ? () => courseService.updateMaterial(course.id, lesson.id, { ...material, title, url })
+                  : () => courseService.addMaterial(course.id, lesson.id, {
                   id: crypto.randomUUID(), title, url, type: 'document', format: 'LINK', fileName: title, fileSize: '',
-                }), 'Материал добавлен.').then(() => setMaterialForTopic(null)).catch(() => undefined);
+                });
+                void mutate(save, 'Материал сохранён.').then(() => setMaterialEditor(null)).catch(() => undefined);
               }}>
-                <label className="grid w-full gap-1 text-xs sm:w-auto">Название материала<input autoFocus name="title" required maxLength={255} className="rounded-md border border-surface-border px-2 py-2 text-sm" /></label>
-                <label className="grid w-full gap-1 text-xs sm:w-auto">Ссылка на материал<input name="url" type="url" required maxLength={2048} className="rounded-md border border-surface-border px-2 py-2 text-sm" /></label>
+                <label className="grid w-full gap-1 text-sm sm:w-auto">Название материала<input autoFocus name="title" defaultValue={materialEditor.material?.title} required maxLength={255} className="min-h-11 rounded-md border border-surface-border px-2 py-2 text-sm" /></label>
+                <label className="grid w-full gap-1 text-sm sm:w-auto">Ссылка на материал<input name="url" type="url" defaultValue={materialEditor.material?.url} required maxLength={2048} className="min-h-11 rounded-md border border-surface-border px-2 py-2 text-sm" /></label>
                 <button type="submit" disabled={pending} className="min-h-9 rounded-md bg-military-blue px-3 text-xs text-white">Сохранить ссылку</button>
-                <button type="button" disabled={pending} onClick={() => setMaterialForTopic(null)} className="min-h-9 px-2 text-xs underline">Отмена</button>
+                <button type="button" disabled={pending} onClick={() => setMaterialEditor(null)} className="min-h-9 px-2 text-xs underline">Закрыть</button>
               </form>
             )}
             </div>
@@ -327,14 +360,20 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
         />
       )}
 
-      {/* Modal for adding lesson (Teacher / Management) */}
-      {isTeacher && (
+      {isTeacher && <CreateCourseModal isOpen={courseSettings} course={course} onClose={() => setCourseSettings(false)} onCreateCourse={async (data) => {
+        await mutate(() => courseService.updateCourse(course.id, data), 'Настройки дисциплины сохранены.');
+      }} />}
+      {isTeacher && topicEditor && (
         <AddLessonModal
-          isOpen={isAddModalOpen}
-          onClose={() => setIsAddModalOpen(false)}
+          onClose={() => setTopicEditor(null)}
+          lesson={topicEditor === 'new' ? undefined : topicEditor}
           instructorName={instructorName}
           sections={course.sections ?? []}
           onAddLesson={async (lessonData) => {
+            if (topicEditor !== 'new') {
+              await mutate(() => courseService.updateLesson(course.id, topicEditor.id, lessonData), 'Тема сохранена.');
+              return;
+            }
             const updated = await mutate(() => courseService.addLessonToCourse(course.id, lessonData), 'Тема сохранена.');
             const newLesson = updated.lessons.find((item) => !course.lessons.some((previous) => previous.id === item.id));
             if (newLesson) setExpandedLessonId(newLesson.id);

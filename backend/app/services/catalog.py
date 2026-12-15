@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Course, Lesson
-from ..schemas.catalog import CourseData, CourseInput, LessonData, LessonInput
+from ..schemas.catalog import CourseData, CourseInput, LessonData, LessonInput, LessonSettings
 
 SEED_PATH = Path(__file__).resolve().parents[1] / "data" / "catalog.json"
 LEGACY_LESSON_IDS = {"ovp-les-1": "ovp-1", "ovp-les-2": "ovp-2"}
@@ -53,12 +53,15 @@ def course_data(course: Course, staff: bool) -> CourseData:
     )
 
 
+def course_fields(data: CourseInput) -> dict:
+    return {
+        "code": data.code.upper(), "title": data.title, "department": data.department,
+        "instructor": data.instructor, "description": data.description, "total_hours": data.totalHours,
+    }
+
+
 def course_record(data: CourseInput, **extra) -> Course:
-    return Course(
-        code=data.code.upper(), title=data.title, department=data.department,
-        instructor=data.instructor, description=data.description, total_hours=data.totalHours,
-        **extra,
-    )
+    return Course(**course_fields(data), **extra)
 
 
 def lesson_content(data: LessonInput) -> dict:
@@ -68,12 +71,15 @@ def lesson_content(data: LessonInput) -> dict:
     )
 
 
+def lesson_fields(data: LessonSettings) -> dict:
+    return {
+        "title": data.title, "description": data.description, "hours": data.hours,
+        "instructor": data.instructor, "status": data.status, "scheduled_date": data.scheduledDate,
+    }
+
+
 def lesson_record(data: LessonInput, number: int, **extra) -> Lesson:
-    return Lesson(
-        number=number, title=data.title, description=data.description, hours=data.hours,
-        instructor=data.instructor, status=data.status, scheduled_date=data.scheduledDate,
-        content=lesson_content(data), **extra,
-    )
+    return Lesson(number=number, **lesson_fields(data), content=lesson_content(data), **extra)
 
 
 def merge_catalog(db: Session, records: list[CourseData], *, seed: bool = False) -> None:

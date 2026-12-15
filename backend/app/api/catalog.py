@@ -7,18 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from ..database import get_db
+from ..database import get_db, lock_writes
 from ..models import Course, Lesson, User
-from ..schemas.catalog import CourseData, CourseInput, CourseOverview, LessonInput, LessonStatusUpdate, Material, SectionInput
+from ..schemas.catalog import CourseData, CourseInput, CourseOverview, LessonInput, LessonSettings, LessonStatusUpdate, Material, SectionInput
 from ..services.auth import current_user, require_staff
-from ..services.catalog import course_data, course_record, lesson_record, merge_catalog
+from ..services.catalog import course_data, course_fields, course_record, lesson_fields, lesson_record, merge_catalog
 
 router = APIRouter(prefix="/api/catalog", tags=["Catalog"])
-
-
-def lock_writes(db: Session) -> None:
-    if db.get_bind().dialect.name == "sqlite":
-        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
 
 
 def editable_course(course_id: str, db: Session = Depends(get_db)) -> Course:
@@ -67,6 +62,17 @@ def create_discipline(payload: CourseInput, db: Session = Depends(get_db)):
         raise HTTPException(409, "Дисциплина с таким шифром уже существует")
 
 
+@router.put("/{course_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
+def update_discipline(payload: CourseInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    for field, value in course_fields(payload).items():
+        setattr(course, field, value)
+    try:
+        return save_course(db, course)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Дисциплина с таким шифром уже существует")
+
+
 @router.post("/import", response_model=list[CourseData], dependencies=[Depends(require_staff)])
 def import_catalog(payload: list[CourseData], db: Session = Depends(get_db)):
     lock_writes(db)
@@ -86,6 +92,17 @@ def create_section(payload: SectionInput, course: Course = Depends(editable_cour
     return save_course(db, course)
 
 
+@router.put("/{course_id}/sections/{section_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
+def update_section(section_id: str, payload: SectionInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    sections = course.sections or []
+    if not any(section["id"] == section_id for section in sections):
+        raise HTTPException(404, "Раздел не найден")
+    if any(section["id"] != section_id and section["title"].casefold() == payload.title.casefold() for section in sections):
+        raise HTTPException(409, "Раздел с таким названием уже существует")
+    course.sections = [{**section, "title": payload.title} if section["id"] == section_id else section for section in sections]
+    return save_course(db, course)
+
+
 def verify_schedule(status: str, value: str | None) -> None:
     if status == "scheduled":
         try:
@@ -96,13 +113,27 @@ def verify_schedule(status: str, value: str | None) -> None:
             raise HTTPException(422, "Выберите дату открытия темы")
 
 
-@router.post("/{course_id}/lessons", response_model=CourseData, dependencies=[Depends(require_staff)])
-def create_lesson(payload: LessonInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+def verify_lesson_settings(payload: LessonSettings, course: Course) -> None:
     if payload.sectionId and not any(section["id"] == payload.sectionId for section in course.sections or []):
         raise HTTPException(422, "Выберите раздел этой дисциплины")
     verify_schedule(payload.status, payload.scheduledDate)
+
+
+@router.post("/{course_id}/lessons", response_model=CourseData, dependencies=[Depends(require_staff)])
+def create_lesson(payload: LessonInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    verify_lesson_settings(payload, course)
     number = max((lesson.number for lesson in course.lessons if not lesson.archived), default=0) + 1
     course.lessons.append(lesson_record(payload, number))
+    return save_course(db, course)
+
+
+@router.put("/{course_id}/lessons/{lesson_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
+def update_lesson(lesson_id: str, payload: LessonSettings, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    verify_lesson_settings(payload, course)
+    lesson = active_lesson(course, lesson_id)
+    for field, value in lesson_fields(payload).items():
+        setattr(lesson, field, value)
+    lesson.content = {**(lesson.content or {}), "sectionId": payload.sectionId}
     return save_course(db, course)
 
 
@@ -127,6 +158,20 @@ def add_material(lesson_id: str, payload: Material, course: Course = Depends(edi
         raise HTTPException(409, "Достигнут предел материалов темы")
     if not any(material["id"] == payload.id for material in materials):
         lesson.content = {**content, "materials": [*materials, payload.model_dump(exclude_none=True)]}
+    return save_course(db, course)
+
+
+@router.put("/{course_id}/lessons/{lesson_id}/materials/{material_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
+def update_material(lesson_id: str, material_id: str, payload: Material, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    lesson = active_lesson(course, lesson_id)
+    content = lesson.content or {}
+    materials = content.get("materials", [])
+    if not any(material["id"] == material_id for material in materials):
+        raise HTTPException(404, "Материал не найден")
+    if payload.id != material_id or not payload.url:
+        raise HTTPException(422, "Укажите ссылку на материал")
+    updated = payload.model_dump(exclude_none=True)
+    lesson.content = {**content, "materials": [updated if material["id"] == material_id else material for material in materials]}
     return save_course(db, course)
 
 

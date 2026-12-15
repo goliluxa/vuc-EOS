@@ -10,7 +10,6 @@ interface CadetLessonItemProps {
   onPreviewMaterial: (material: LessonMaterial, lessonTitle: string) => void;
   onDownloadMaterial: (material: LessonMaterial) => void;
   isTeacher?: boolean;
-  onStatusChange?: (newStatus: 'published' | 'draft' | 'scheduled') => void;
 }
 
 export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
@@ -20,7 +19,6 @@ export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
   onPreviewMaterial,
   onDownloadMaterial,
   isTeacher = false,
-  onStatusChange,
 }) => {
   const lessonStatus = lesson.status || 'published';
   const isLockedForCadet = !isTeacher && (lessonStatus === 'draft' || (lessonStatus === 'scheduled'));
@@ -80,48 +78,9 @@ export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
           </div>
         </div>
       </button>
-          {isTeacher && (
-            <div
-              className="mx-3 mb-2 flex w-fit flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 text-[11px] font-bold"
-            >
-              <button
-                type="button"
-                onClick={() => onStatusChange?.('published')}
-                className={`px-2 py-0.5 rounded ${
-                  lessonStatus === 'published'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-                title="Открыто курсантам"
-              >
-                Открыто
-              </button>
-              <button
-                type="button"
-                onClick={() => onStatusChange?.('scheduled')}
-                className={`px-2 py-0.5 rounded ${
-                  lessonStatus === 'scheduled'
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-                title="Открывать по расписанию"
-              >
-                По расписанию
-              </button>
-              <button
-                type="button"
-                onClick={() => onStatusChange?.('draft')}
-                className={`px-2 py-0.5 rounded ${
-                  lessonStatus === 'draft'
-                    ? 'bg-amber-600 text-white shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-                title="Скрыто (черновик)"
-              >
-                Черновик
-              </button>
-            </div>
-          )}
+          {isTeacher && <p className="px-4 pb-2 text-sm text-content-secondary">
+            {lessonStatus === 'published' ? 'Опубликовано' : lessonStatus === 'draft' ? 'Черновик' : `Открытие: ${lesson.scheduledDate ?? 'дата не задана'}`}
+          </p>}
 
       {/* Expanded Details and Materials */}
       {isExpanded && (

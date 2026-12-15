@@ -61,7 +61,7 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
               <BrandLogo size="sm" asLink={false} />
               <div className="flex flex-col">
                 <span className="text-xs font-bold uppercase tracking-wider text-military-red leading-tight">
-                  ИОС ВУЦ
+                  Учебный портал ВУЦ
                 </span>
                 <span className="text-[11px] text-content-secondary leading-tight">
                   Панель управления

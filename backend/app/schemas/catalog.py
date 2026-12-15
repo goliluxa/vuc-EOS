@@ -47,7 +47,7 @@ class Section(SectionInput):
     order: int
 
 
-class LessonInput(CatalogModel):
+class LessonSettings(CatalogModel):
     title: str = Field(min_length=1, max_length=255)
     description: str = Field(default="", max_length=12000)
     hours: int = Field(ge=1, le=500)
@@ -55,6 +55,9 @@ class LessonInput(CatalogModel):
     status: LessonStatus = "published"
     scheduledDate: str | None = Field(default=None, max_length=32)
     sectionId: str | None = None
+
+
+class LessonInput(LessonSettings):
     materials: list[Material] = Field(default_factory=list, max_length=100)
     questions: list[QuizQuestion] | None = Field(default=None, max_length=200)
     assignmentText: str | None = Field(default=None, max_length=12000)

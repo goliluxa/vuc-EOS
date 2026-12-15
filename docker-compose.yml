@@ -33,3 +33,4 @@ services:
       - STORAGE_BASE_DIR=/app/storage_data
       - ADMIN_LOGIN=${ADMIN_LOGIN:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - LIBRARY_API_ORIGIN=${LIBRARY_API_ORIGIN:-}

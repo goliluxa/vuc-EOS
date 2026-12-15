@@ -1,10 +1,9 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, GraduationCap, LogOut, ArrowRight, User } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
 import { BackgroundPattern } from '../../components/BackgroundPattern';
 import { useAuth } from '../../context/AuthContext';
-import { getLibraryUrl } from '../../services/libraryService';
 import { roleLabels } from '../../types/admin';
 
 export const CadetPortalPage: React.FC = () => {
@@ -38,7 +37,7 @@ export const CadetPortalPage: React.FC = () => {
                   {currentUser?.fullName || 'Курсант ВУЦ'}
                 </span>
                 <span className="text-[11px] text-content-secondary leading-tight">
-                  {currentUser.unitOrDepartment || currentUser.studyGroup || 'ИОС ВУЦ'}
+                  {currentUser.unitOrDepartment || currentUser.studyGroup || 'Учебный портал ВУЦ'}
                   <span className="mx-1 text-slate-300">•</span>
                   <span className="font-medium text-military-blue">
                     {roleLabels[currentUser.role]}
@@ -90,7 +89,7 @@ export const CadetPortalPage: React.FC = () => {
                   ? 'Общее руководство учебным процессом, инспекция дисциплин, планирование мероприятий, облачный фонд документации и личный состав.'
                   : isTeacher
                   ? 'Управление курсами военной подготовки (ОВП, тактика, огневая), лекции, презентации, публикация тем и профиль преподавателя.'
-                  : 'Расписание учебного военного дня (1 день в неделю), курсы военной подготовки (ОВП, тактика, огневая), презентации лекций и учебные материалы.'}
+                  : 'Расписание занятий, дисциплины и учебные материалы.'}
               </p>
             </div>
 
@@ -101,10 +100,8 @@ export const CadetPortalPage: React.FC = () => {
           </button>
 
           {/* Card 2: Электронная библиотека */}
-          <a
-            href={getLibraryUrl('portal')}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to="/library"
             className="group relative bg-white border border-surface-border rounded-xl p-6 sm:p-7 shadow-card hover:shadow-cardHover hover:border-military-blue/60 transition-all duration-200 cursor-pointer flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-military-blue"
           >
             <div>
@@ -117,7 +114,7 @@ export const CadetPortalPage: React.FC = () => {
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-content-secondary leading-relaxed mb-6">
-                Действующий электронный фонд учебных изданий, общевоинских уставов Вооруженных Сил РФ, наставлений по стрелковому делу и методических пособий.
+                Поиск по электронному каталогу, карточки изданий и учебные материалы.
               </p>
             </div>
 
@@ -125,7 +122,7 @@ export const CadetPortalPage: React.FC = () => {
               <span>Открыть библиотеку в новой вкладке</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </div>
-          </a>
+          </Link>
         </div>
       </main>
     </div>

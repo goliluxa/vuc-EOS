@@ -8,6 +8,7 @@ from ..models import User
 from ..models.entities import UserSession
 from ..schemas.entities import CadetAssignment, PasswordUpdate, ProfileUpdate, SessionUserOut, UserCreatePayload, UserLoginPayload, UserOut
 from ..services.auth import COOKIE_NAME, ROLES, SessionCookie, current_user, hash_password, password_matches, require_admin, revoke_session, start_session, token_digest
+from ..services.library import LIBRARY_COOKIE, LIBRARY_COOKIE_PATH
 
 router = APIRouter(prefix="/api", tags=["Accounts"])
 
@@ -33,6 +34,7 @@ def logout(response: Response, db: Session = Depends(get_db), token: SessionCook
     revoke_session(db, token)
     db.commit()
     response.delete_cookie(COOKIE_NAME)
+    response.delete_cookie(LIBRARY_COOKIE, path=LIBRARY_COOKIE_PATH)
 
 
 @router.patch("/auth/me", response_model=SessionUserOut)
