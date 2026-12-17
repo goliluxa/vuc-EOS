@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createSearchParams, Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { CadetCourse, CourseLesson, LessonMaterial } from '../../../types/cadet';
-import { groupCourseLessons, openMaterial } from '../../../services/courseService';
+import { groupCourseLessons } from '../../../services/courseService';
 import { CadetLessonItem } from './CadetLessonItem';
 import { CadetMaterialPreviewModal } from './CadetMaterialPreviewModal';
 
@@ -68,9 +68,8 @@ export function CadetTopic({ course, lesson, onBack }: { course: CadetCourse; le
         isExpanded={expanded}
         onToggleExpand={() => setExpanded((value) => !value)}
         onPreviewMaterial={setPreview}
-        onDownloadMaterial={openMaterial}
       />
-      {preview && <CadetMaterialPreviewModal material={preview} lessonTitle={lesson.title} onClose={() => setPreview(null)} onDownload={openMaterial} />}
+      {preview && <CadetMaterialPreviewModal material={preview} lessonTitle={lesson.title} onClose={() => setPreview(null)} />}
     </article>
   );
 }

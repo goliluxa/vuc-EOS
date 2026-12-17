@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, BookMarked, BookOpen, UserCircle, CalendarCheck, ArrowLeft, FolderArchive, Users, Award } from 'lucide-react';
+import { Calendar, BookMarked, BookOpen, UserCircle, CalendarCheck, ArrowLeft, FolderArchive, Users, Award, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LIBRARY_LINK } from '../../../services/libraryLink';
 import { useSiteSettings } from '../../../context/SiteSettingsContext';
@@ -9,12 +9,14 @@ export type CadetLmsSection = 'schedule' | 'courses' | 'grades' | 'storage' | 'p
 interface CadetSidebarProps {
   activeSection: CadetLmsSection;
   onSelectSection: (section: CadetLmsSection) => void;
+  onCloseMobileMenu?: () => void;
   userRole?: string;
 }
 
 export const CadetSidebar: React.FC<CadetSidebarProps> = ({
   activeSection,
   onSelectSection,
+  onCloseMobileMenu,
   userRole = 'cadet',
 }) => {
   const { logoUrl } = useSiteSettings();
@@ -22,10 +24,15 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
   const isAdmin = userRole === 'admin';
 
   return (
-    <aside className="h-full w-64 bg-white border-r border-surface-border flex flex-col justify-between select-none">
+    <aside className="min-h-full w-64 max-w-full bg-white border-r border-surface-border flex flex-col justify-between select-none">
       {/* Top Header with VUC Logo */}
       <div>
-        <div className="h-16 flex items-center border-b border-surface-border px-4">
+        <div className="h-16 flex items-center justify-between border-b border-surface-border px-4">
+          {onCloseMobileMenu && (
+            <button type="button" onClick={onCloseMobileMenu} aria-label="Закрыть меню" className="order-last grid h-11 w-11 shrink-0 place-items-center rounded-md text-content-secondary hover:bg-slate-100">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <Link
             to="/portal"
             className="flex items-center gap-2.5 min-w-0 group"
@@ -38,23 +45,17 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
               width={32}
               height={32}
             />
-            <div className="flex flex-col min-w-0">
-              <span className="text-xs font-bold uppercase tracking-wider text-military-red leading-tight truncate">
-                Учебный портал ВУЦ
-              </span>
-              <span className="text-[11px] text-content-secondary leading-tight truncate">
-                Учебный портал
-              </span>
-            </div>
+            <span className="text-sm font-bold leading-tight text-navy-deep">Учебный портал ВУЦ</span>
           </Link>
         </div>
 
         {/* Navigation Items */}
-        <nav className="p-2 space-y-1">
+        <nav aria-label="Разделы учебного портала" className="p-2 space-y-1 max-lg:[&>button]:min-h-11">
           {/* 1. Расписание занятий */}
             <button
               type="button"
               onClick={() => onSelectSection('schedule')}
+              aria-current={activeSection === 'schedule' ? 'page' : undefined}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
                 activeSection === 'schedule'
                   ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
@@ -74,6 +75,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectSection('courses')}
+            aria-current={activeSection === 'courses' ? 'page' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
               activeSection === 'courses'
                 ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
@@ -98,6 +100,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('grades')}
+              aria-current={activeSection === 'grades' ? 'page' : undefined}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
                 activeSection === 'grades'
                   ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
@@ -119,6 +122,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectSection('storage')}
+            aria-current={activeSection === 'storage' ? 'page' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
               activeSection === 'storage'
                 ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
@@ -140,6 +144,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('personnel')}
+              aria-current={activeSection === 'personnel' ? 'page' : undefined}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
                 activeSection === 'personnel'
                   ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
@@ -158,12 +163,13 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectSection('profile')}
+            aria-current={activeSection === 'profile' ? 'page' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
               activeSection === 'profile'
                 ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'
                 : 'text-content-primary hover:bg-slate-100 font-medium'
             }`}
-            title="Личный профиль курсанта"
+            title="Личный профиль"
           >
             <UserCircle
               className={`w-4 h-4 shrink-0 ${
@@ -177,6 +183,7 @@ export const CadetSidebar: React.FC<CadetSidebarProps> = ({
           <button
             type="button"
             onClick={() => onSelectSection('events')}
+            aria-current={activeSection === 'events' ? 'page' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer ${
               activeSection === 'events'
                 ? 'bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs'

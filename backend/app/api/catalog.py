@@ -9,9 +9,13 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db, lock_writes
 from ..models import Course, Lesson, User
-from ..schemas.catalog import CourseData, CourseInput, CourseOverview, LessonInput, LessonSettings, LessonStatusUpdate, Material, SectionInput
+from ..schemas.catalog import (
+    MAX_ACTIVE_LESSONS, MAX_COURSE_SECTIONS,
+    CourseData, CourseImport, CourseInput, CourseOverview, LessonInput, LessonSettings,
+    LessonStatusUpdate, Material, SectionInput,
+)
 from ..services.auth import current_user, require_staff
-from ..services.catalog import course_data, course_fields, course_record, lesson_fields, lesson_record, merge_catalog
+from ..services.catalog import CatalogLimitExceeded, course_data, course_fields, course_record, lesson_fields, lesson_record, merge_catalog
 
 router = APIRouter(prefix="/api/catalog", tags=["Catalog"])
 
@@ -24,8 +28,8 @@ def editable_course(course_id: str, db: Session = Depends(get_db)) -> Course:
     return course
 
 
-def active_lesson(course: Course, lesson_id: str) -> Lesson:
-    lesson = next((row for row in course.lessons if row.id == lesson_id and not row.archived), None)
+def course_lesson(course: Course, lesson_id: str, *, include_archived: bool = False) -> Lesson:
+    lesson = next((row for row in course.lessons if row.id == lesson_id and (include_archived or not row.archived)), None)
     if lesson is None:
         raise HTTPException(404, "Тема не найдена")
     return lesson
@@ -74,9 +78,13 @@ def update_discipline(payload: CourseInput, course: Course = Depends(editable_co
 
 
 @router.post("/import", response_model=list[CourseData], dependencies=[Depends(require_staff)])
-def import_catalog(payload: list[CourseData], db: Session = Depends(get_db)):
+def import_catalog(payload: list[CourseImport], db: Session = Depends(get_db)):
     lock_writes(db)
-    merge_catalog(db, payload)
+    try:
+        merge_catalog(db, payload)
+    except CatalogLimitExceeded as error:
+        db.rollback()
+        raise HTTPException(409, str(error)) from error
     courses = db.scalars(select(Course).options(selectinload(Course.lessons)).order_by(Course.created_at, Course.id))
     return [course_data(course, staff=True) for course in courses]
 
@@ -84,7 +92,7 @@ def import_catalog(payload: list[CourseData], db: Session = Depends(get_db)):
 @router.post("/{course_id}/sections", response_model=CourseData, dependencies=[Depends(require_staff)])
 def create_section(payload: SectionInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
     sections = course.sections or []
-    if len(sections) >= 300:
+    if len(sections) >= MAX_COURSE_SECTIONS:
         raise HTTPException(409, "Достигнут предел разделов дисциплины")
     if any(section["title"].casefold() == payload.title.casefold() for section in sections):
         raise HTTPException(409, "Раздел с таким названием уже существует")
@@ -119,18 +127,26 @@ def verify_lesson_settings(payload: LessonSettings, course: Course) -> None:
     verify_schedule(payload.status, payload.scheduledDate)
 
 
+def available_lesson_number(course: Course, preferred: int | None = None) -> int:
+    numbers = [lesson.number for lesson in course.lessons if not lesson.archived]
+    if len(numbers) >= MAX_ACTIVE_LESSONS:
+        raise HTTPException(409, "Достигнут предел тем дисциплины")
+    if preferred is not None and preferred not in numbers:
+        return preferred
+    return max(numbers, default=0) + 1
+
+
 @router.post("/{course_id}/lessons", response_model=CourseData, dependencies=[Depends(require_staff)])
 def create_lesson(payload: LessonInput, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
     verify_lesson_settings(payload, course)
-    number = max((lesson.number for lesson in course.lessons if not lesson.archived), default=0) + 1
-    course.lessons.append(lesson_record(payload, number))
+    course.lessons.append(lesson_record(payload, available_lesson_number(course)))
     return save_course(db, course)
 
 
 @router.put("/{course_id}/lessons/{lesson_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
 def update_lesson(lesson_id: str, payload: LessonSettings, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
     verify_lesson_settings(payload, course)
-    lesson = active_lesson(course, lesson_id)
+    lesson = course_lesson(course, lesson_id)
     for field, value in lesson_fields(payload).items():
         setattr(lesson, field, value)
     lesson.content = {**(lesson.content or {}), "sectionId": payload.sectionId}
@@ -139,7 +155,7 @@ def update_lesson(lesson_id: str, payload: LessonSettings, course: Course = Depe
 
 @router.patch("/{course_id}/lessons/{lesson_id}/status", response_model=CourseData, dependencies=[Depends(require_staff)])
 def update_status(lesson_id: str, payload: LessonStatusUpdate, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
-    lesson = active_lesson(course, lesson_id)
+    lesson = course_lesson(course, lesson_id)
     if payload.status == "scheduled":
         verify_schedule(payload.status, payload.scheduledDate)
         lesson.scheduled_date = payload.scheduledDate
@@ -149,7 +165,7 @@ def update_status(lesson_id: str, payload: LessonStatusUpdate, course: Course = 
 
 @router.post("/{course_id}/lessons/{lesson_id}/materials", response_model=CourseData, dependencies=[Depends(require_staff)])
 def add_material(lesson_id: str, payload: Material, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
-    lesson = active_lesson(course, lesson_id)
+    lesson = course_lesson(course, lesson_id)
     if not payload.url:
         raise HTTPException(422, "Добавьте ссылку на материал")
     content = lesson.content or {}
@@ -163,7 +179,7 @@ def add_material(lesson_id: str, payload: Material, course: Course = Depends(edi
 
 @router.put("/{course_id}/lessons/{lesson_id}/materials/{material_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
 def update_material(lesson_id: str, material_id: str, payload: Material, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
-    lesson = active_lesson(course, lesson_id)
+    lesson = course_lesson(course, lesson_id)
     content = lesson.content or {}
     materials = content.get("materials", [])
     if not any(material["id"] == material_id for material in materials):
@@ -177,7 +193,7 @@ def update_material(lesson_id: str, material_id: str, payload: Material, course:
 
 @router.post("/{course_id}/lessons/{lesson_id}/move", response_model=CourseData, dependencies=[Depends(require_staff)])
 def move_lesson(lesson_id: str, direction: Literal["up", "down"], course: Course = Depends(editable_course), db: Session = Depends(get_db)):
-    lesson = active_lesson(course, lesson_id)
+    lesson = course_lesson(course, lesson_id)
     section = (lesson.content or {}).get("sectionId")
     ordered = sorted(
         (row for row in course.lessons if not row.archived and (row.content or {}).get("sectionId") == section),
@@ -193,5 +209,15 @@ def move_lesson(lesson_id: str, direction: Literal["up", "down"], course: Course
 
 @router.delete("/{course_id}/lessons/{lesson_id}", response_model=CourseData, dependencies=[Depends(require_staff)])
 def archive_lesson(lesson_id: str, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
-    active_lesson(course, lesson_id).archived = True
+    course_lesson(course, lesson_id).archived = True
+    return save_course(db, course)
+
+
+@router.post("/{course_id}/lessons/{lesson_id}/restore", response_model=CourseData, dependencies=[Depends(require_staff)])
+def restore_lesson(lesson_id: str, course: Course = Depends(editable_course), db: Session = Depends(get_db)):
+    lesson = course_lesson(course, lesson_id, include_archived=True)
+    if lesson.archived:
+        lesson.number = available_lesson_number(course, preferred=lesson.number)
+        lesson.status = "draft"
+        lesson.archived = False
     return save_course(db, course)

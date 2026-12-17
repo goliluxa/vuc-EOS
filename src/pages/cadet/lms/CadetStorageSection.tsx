@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Folder, Download, Search, HardDrive, Upload, FolderPlus, Trash2, ArrowUp, ChevronRight } from 'lucide-react';
 import { storageService, ApiStorageFolder, ApiStorageFile } from '../../../services/storageService';
+import { errorMessage } from '../../../services/api';
 import { CreateFolderModal } from '../../storage/components/CreateFolderModal';
 
 import { useAuth } from '../../../context/AuthContext';
@@ -18,17 +19,41 @@ export const CadetStorageSection: React.FC = () => {
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const loadContent = async (folderId: string | null = currentFolderId) => {
-    try {
-      const data = await storageService.getContent(folderId);
-      setFolders(data.folders);
-      setFiles(data.files);
-    } catch {}
-  };
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
-    loadContent(currentFolderId);
-  }, [currentFolderId]);
+    const request = new AbortController();
+    setLoading(true);
+    setLoadError('');
+    setActionError('');
+    setFolders([]);
+    setFiles([]);
+    storageService.getContent(currentFolderId, 'SHARED', undefined, request.signal).then(data => {
+      if (request.signal.aborted) return;
+      setFolders(data.folders);
+      setFiles(data.files);
+    }).catch((error: unknown) => {
+      if (!request.signal.aborted) setLoadError(errorMessage(error));
+    }).finally(() => {
+      if (!request.signal.aborted) setLoading(false);
+    });
+    return () => request.abort();
+  }, [currentFolderId, version]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(null), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
+
+  const refresh = (message: string) => {
+    setNotice(message);
+    setVersion(previous => previous + 1);
+  };
 
   const handleOpenFolder = (folder: ApiStorageFolder) => {
     setCurrentFolderId(folder.id);
@@ -60,41 +85,40 @@ export const CadetStorageSection: React.FC = () => {
 
   const handleConfirmCreateFolder = async (folderName: string) => {
     await storageService.createFolder(folderName, currentFolderId);
-    await loadContent(currentFolderId);
-    setNotice(`Папка «${folderName}» создана.`);
-    setTimeout(() => setNotice(null), 3000);
+    refresh(`Папка «${folderName}» создана.`);
   };
 
-  const handleFileUploadChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const performAction = async (action: () => Promise<unknown>, success: string) => {
+    if (pending) return;
+    setPending(true);
+    setNotice(null);
+    setActionError('');
+    try {
+      await action();
+      refresh(success);
+    } catch (error) {
+      setActionError(errorMessage(error));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const handleFileUploadChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
     if (!file) return;
-    setNotice(`Загрузка файла «${file.name}»...`);
-    const uploaded = await storageService.uploadFile(file, currentFolderId);
-    if (uploaded) {
-      await loadContent(currentFolderId);
-      setNotice(`Файл «${file.name}» сохранен в облако.`);
-    } else {
-      setNotice('Файл сохранен.');
-    }
-    setTimeout(() => setNotice(null), 3000);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    event.target.value = '';
+    void performAction(() => storageService.uploadFile(file, currentFolderId), `Файл «${file.name}» сохранён.`);
   };
 
-  const handleDeleteFile = async (id: string, name: string) => {
+  const handleDeleteFile = (id: string, name: string) => {
     if (window.confirm(`Удалить файл «${name}»?`)) {
-      await storageService.deleteFile(id);
-      await loadContent(currentFolderId);
-      setNotice(`«${name}» удален.`);
-      setTimeout(() => setNotice(null), 3000);
+      void performAction(() => storageService.deleteFile(id), `Файл «${name}» удалён.`);
     }
   };
 
-  const handleDeleteFolder = async (id: string, name: string) => {
+  const handleDeleteFolder = (id: string, name: string) => {
     if (window.confirm(`Удалить папку «${name}»?`)) {
-      await storageService.deleteFolder(id);
-      await loadContent(currentFolderId);
-      setNotice(`Папка «${name}» удалена.`);
-      setTimeout(() => setNotice(null), 3000);
+      void performAction(() => storageService.deleteFolder(id), `Папка «${name}» удалена.`);
     }
   };
 
@@ -107,7 +131,7 @@ export const CadetStorageSection: React.FC = () => {
     if (filterType === 'all') return true;
     if (filterType === 'pdf') return f.extension === 'PDF';
     if (filterType === 'docs') return ['DOCX', 'DOC', 'TXT'].includes(f.extension);
-    if (filterType === 'media') return ['PPTX', 'PPT', 'PNG', 'JPG'].includes(f.extension);
+    if (filterType === 'media') return ['PPTX', 'PPT'].includes(f.extension);
     return true;
   });
 
@@ -119,18 +143,21 @@ export const CadetStorageSection: React.FC = () => {
         className="hidden"
         onChange={handleFileUploadChange}
       />
+      {pending && <p role="status" className="text-sm text-content-secondary">Выполняем операцию…</p>}
+      {actionError && <p role="alert" className="text-sm text-military-red">{actionError}</p>}
       {notice && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-medium flex items-center justify-between">
-          <span>{notice}</span>
-          <button onClick={() => setNotice(null)} className="text-emerald-600 font-bold">✕</button>
+        <div role="status" className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-medium flex items-center justify-between">
+          <span className="[overflow-wrap:anywhere]">{notice}</span>
+          <button type="button" aria-label="Закрыть уведомление" onClick={() => setNotice(null)} className="text-emerald-600 font-bold">✕</button>
         </div>
       )}
 
-      <div className="bg-white border border-surface-border rounded-xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white border border-surface-border rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
+            aria-label="Поиск файлов и папок"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Поиск файлов и папок..."
@@ -138,7 +165,7 @@ export const CadetStorageSection: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all', label: 'Все файлы' },
             { id: 'pdf', label: 'PDF' },
@@ -149,6 +176,7 @@ export const CadetStorageSection: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setFilterType(tab.id)}
+              aria-pressed={filterType === tab.id}
               className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors ${
                 filterType === tab.id
                   ? 'bg-military-blue text-white shadow-2xs'
@@ -165,6 +193,7 @@ export const CadetStorageSection: React.FC = () => {
             <button
               type="button"
               onClick={handleCreateFolder}
+              disabled={pending || loading || Boolean(loadError)}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors shadow-2xs cursor-pointer"
             >
               <FolderPlus className="w-4 h-4 text-amber-600" />
@@ -175,6 +204,7 @@ export const CadetStorageSection: React.FC = () => {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
+            disabled={pending || loading || Boolean(loadError)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-military-blue hover:bg-navy-deep rounded-lg transition-colors shadow-2xs"
           >
             <Upload className="w-4 h-4" />
@@ -183,8 +213,8 @@ export const CadetStorageSection: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-        <div className="flex items-center gap-1.5 font-medium flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+        <div className="flex min-w-0 items-center gap-1.5 font-medium flex-wrap [overflow-wrap:anywhere]">
           {breadcrumbStack.length > 0 && (
             <button
               type="button"
@@ -223,39 +253,42 @@ export const CadetStorageSection: React.FC = () => {
             );
           })}
         </div>
-        <span className="text-[11px] text-slate-400">
+        {!loading && !loadError && <span className="text-xs text-content-secondary">
           Папок: {filteredFolders.length} • Файлов: {filteredFiles.length}
-        </span>
+        </span>}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      {loading && <p role="status" className="text-sm text-content-secondary">Загружаем файлы…</p>}
+      {loadError && <p role="alert" className="text-sm text-military-red">{loadError}{' '}
+        <button type="button" className="underline" onClick={() => setVersion(previous => previous + 1)}>Повторить</button>
+      </p>}
+      {!loading && !loadError && !filteredFolders.length && !filteredFiles.length && (
+        <p role="status" className="rounded-xl border border-surface-border bg-white p-5 text-sm text-content-secondary">
+          {search || filterType !== 'all' ? 'По заданным условиям ничего не найдено.' : 'В этой папке пока нет файлов.'}
+        </p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {filteredFolders.map((folder) => (
           <div
             key={folder.id}
-            onClick={() => handleOpenFolder(folder)}
-            className="p-4 rounded-xl border bg-amber-50/40 hover:bg-amber-50 border-amber-200/60 hover:border-amber-300 transition-all cursor-pointer flex flex-col justify-between"
+            className="p-4 rounded-xl border bg-amber-50/40 hover:bg-amber-50 border-amber-200/60 hover:border-amber-300 transition-all flex flex-col justify-between"
           >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <button type="button" onClick={() => handleOpenFolder(folder)} className="flex min-h-11 items-start gap-3 text-left">
+              <span className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                 <Folder className="w-5 h-5 fill-amber-600 text-amber-600" />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-xs font-bold text-navy-deep truncate" title={folder.name}>
+              </span>
+              <span className="min-w-0">
+                <span className="text-sm font-bold text-navy-deep [overflow-wrap:anywhere]">
                   {folder.name}
-                </h4>
-                <span className="text-[10px] text-slate-400 block mt-0.5">
-                  Папка каталога
                 </span>
-              </div>
-            </div>
+              </span>
+            </button>
             <div className="mt-3 pt-2.5 border-t border-amber-100 flex items-center justify-between text-xs text-slate-400">
               <span className="text-[10px] uppercase font-mono">Папка</span>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteFolder(folder.id, folder.name);
-                }}
+                disabled={pending}
+                onClick={() => handleDeleteFolder(folder.id, folder.name)}
                 className="p-1 hover:text-military-red rounded"
                 title="Удалить папку"
               >
@@ -298,6 +331,7 @@ export const CadetStorageSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleDeleteFile(file.id, file.original_name)}
+                  disabled={pending}
                   className="p-1 text-slate-400 hover:text-military-red rounded"
                   title="Удалить"
                 >

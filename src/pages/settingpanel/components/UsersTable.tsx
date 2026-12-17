@@ -13,7 +13,7 @@ interface UsersTableProps {
 export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssignment }: UsersTableProps) {
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('all');
-  const [assignment, setAssignment] = useState<{ id: string; group: string; platoon: string } | null>(null);
+  const [assignment, setAssignment] = useState<{ id: string; login: string; group: string; platoon: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [issue, setIssue] = useState('');
   const search = query.trim().toLocaleLowerCase('ru');
@@ -47,38 +47,49 @@ export function UsersTable({ users, onOpenCreateModal, onSuspendUser, onSaveAssi
       </div>
       {issue && <p role="alert" className="px-4 py-2 text-sm text-military-red">{issue}</p>}
       {assignment && (
-        <form className="flex flex-wrap items-end gap-3 border-b border-surface-border p-4" onSubmit={(event) => {
+        <form key={assignment.id} className="flex flex-wrap items-end gap-3 border-b border-surface-border p-4" onSubmit={(event) => {
           event.preventDefault();
           void run(async () => { await onSaveAssignment(assignment.id, assignment.group, assignment.platoon); setAssignment(null); });
         }}>
-          <label className="grid gap-1 text-sm">Учебная группа
-            <input maxLength={128} value={assignment.group} onChange={(event) => setAssignment({ ...assignment, group: event.target.value })} className="rounded-md border border-surface-border px-2 py-1.5" />
+          <h3 className="w-full text-sm font-bold text-navy-deep [overflow-wrap:anywhere]">Назначения курсанта {assignment.login}</h3>
+          <label className="grid w-full gap-1 text-sm sm:w-auto">Учебная группа
+            <input autoFocus disabled={pending} maxLength={128} value={assignment.group} onChange={(event) => setAssignment({ ...assignment, group: event.target.value })} className="min-w-0 scroll-mt-32 rounded-md border border-surface-border px-2 py-1.5" />
           </label>
-          <label className="grid gap-1 text-sm">Учебный взвод
-            <input maxLength={128} value={assignment.platoon} onChange={(event) => setAssignment({ ...assignment, platoon: event.target.value })} className="rounded-md border border-surface-border px-2 py-1.5" />
+          <label className="grid w-full gap-1 text-sm sm:w-auto">Учебный взвод
+            <input disabled={pending} maxLength={128} value={assignment.platoon} onChange={(event) => setAssignment({ ...assignment, platoon: event.target.value })} className="min-w-0 rounded-md border border-surface-border px-2 py-1.5" />
           </label>
           <button type="submit" disabled={pending} className="rounded-md bg-military-blue px-3 py-2 text-sm text-white">Сохранить</button>
           <button type="button" disabled={pending} onClick={() => setAssignment(null)} className="px-2 py-2 text-sm underline">Отмена</button>
         </form>
       )}
       <div className="overflow-x-auto" role="region" aria-label="Список пользователей" tabIndex={0}>
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-content-secondary">
+        <table className="w-full text-left text-sm max-md:block md:max-xl:[&_th]:px-2 md:max-xl:[&_td]:px-2">
+          <thead className="bg-slate-50 text-content-secondary max-md:sr-only">
             <tr>{['ФИО', 'Логин', 'Роль', 'Группа / взвод', 'Действия'].map((title) => <th key={title} scope="col" className="px-4 py-3">{title}</th>)}</tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {filtered.map((user) => (
-              <tr key={user.id} className="border-t border-surface-border">
-                <th scope="row" className="px-4 py-3 text-navy-deep">{user.fullName}</th>
-                <td className="px-4 py-3">{user.login}</td>
-                <td className="px-4 py-3">{roleLabels[user.role]}</td>
-                <td className="px-4 py-3">{[user.studyGroup, user.platoon].filter(Boolean).join(' / ') || '—'}</td>
-                <td className="px-4 py-3">
-                  {user.role === 'cadet' && <button type="button" disabled={pending} onClick={() => setAssignment({ id: user.id, group: user.studyGroup ?? '', platoon: user.platoon ?? '' })} className="mr-3 text-military-blue underline">Назначить</button>}
+              <tr key={user.id} className="border-t border-surface-border max-md:grid max-md:gap-1 max-md:px-4 max-md:py-3">
+                <th scope="row" className="text-navy-deep [overflow-wrap:anywhere] md:px-4 md:py-3">{user.fullName}</th>
+                <td className="max-w-full break-words md:max-w-44 md:px-4 md:py-3"><span className="text-content-secondary md:hidden">Логин · </span>{user.login}</td>
+                <td className="whitespace-nowrap text-content-secondary md:px-4 md:py-3">{roleLabels[user.role]}</td>
+                <td className={user.role === 'cadet' ? '[overflow-wrap:anywhere] md:px-4 md:py-3' : 'hidden md:table-cell md:px-4 md:py-3'}>
+                  <span className="text-content-secondary md:hidden">Группа / взвод · </span>
+                  {user.role === 'cadet' ? `${user.studyGroup || '—'} / ${user.platoon || '—'}` : '—'}
+                </td>
+                <td className="empty:hidden md:empty:table-cell md:px-4 md:py-3">
+                  {user.role === 'cadet' && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setAssignment({ id: user.id, login: user.login, group: user.studyGroup ?? '', platoon: user.platoon ?? '' })}
+                      className="mr-3 text-military-blue underline max-md:min-h-11"
+                    >Назначить</button>
+                  )}
                   {user.status === 'suspended' ? 'Заблокирован' : user.role !== 'admin' && (
                     <button type="button" disabled={pending} onClick={() => {
                       if (window.confirm(`Заблокировать доступ для «${user.login}»?`)) void run(() => onSuspendUser(user.id));
-                    }} className="text-military-red underline">Заблокировать</button>
+                    }} className="text-military-red underline max-md:min-h-11">Заблокировать</button>
                   )}
                 </td>
               </tr>

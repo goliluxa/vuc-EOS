@@ -1,5 +1,5 @@
 import { apiRequest } from './api';
-import { roleLabels, UserRole } from '../types/admin';
+import { UserRole } from '../types/admin';
 import { CadetSessionUser } from '../types/cadet';
 
 export interface UserDto {
@@ -20,7 +20,7 @@ export type ProfileInput = { fullName: string; phone: string; email: string };
 function fromSession(user: SessionDto): CadetSessionUser {
   return {
     id: user.id, login: user.login, fullName: user.full_name, role: user.role,
-    unitOrDepartment: user.unit_or_department, militaryRank: roleLabels[user.role],
+    unitOrDepartment: user.unit_or_department,
     studyGroup: user.study_group, platoon: user.platoon, phone: user.phone, email: user.email,
   };
 }

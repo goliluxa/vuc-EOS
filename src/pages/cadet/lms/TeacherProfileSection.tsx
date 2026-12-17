@@ -1,7 +1,8 @@
 import React from 'react';
 import { ChangePasswordForm } from './ChangePasswordForm';
-import { User, BookMarked, Users } from 'lucide-react';
+import { BookMarked, User } from 'lucide-react';
 import { CadetSessionUser } from '../../../types/cadet';
+import { roleLabels } from '../../../types/admin';
 
 interface TeacherProfileSectionProps {
   user: CadetSessionUser | null;
@@ -12,121 +13,34 @@ export const TeacherProfileSection: React.FC<TeacherProfileSectionProps> = ({
   user,
   onNavigateToCourses,
 }) => {
-return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-fade-in pb-12">
-      {/* 1. Главная карточка преподавателя */}
-      <div className="bg-white border border-surface-border rounded-xl p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-surface-border">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
-              <User className="w-7 h-7" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-bold text-navy-deep">
-                  {user?.fullName || 'Майор Ковалёв Дмитрий Сергеевич'}
-                </h2>
-                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Преподавательский состав
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-content-secondary mt-0.5">
-                {user?.unitOrDepartment || 'Военная подготовка'} • Старший преподаватель
-              </p>
-            </div>
+  if (!user) return null;
+
+  return (
+    <div className="max-w-3xl space-y-4 pb-8">
+      <section className="rounded-xl border border-surface-border bg-white p-4 shadow-xs sm:p-6">
+        <div className="flex items-center gap-3">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+            <User className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-navy-deep [overflow-wrap:anywhere]">{user.fullName}</h2>
+            <p className="text-sm text-content-secondary">{roleLabels[user.role]}</p>
           </div>
         </div>
-
-        {/* Служебные параметры */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 text-xs">
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-            <span className="text-slate-400 block mb-1">Воинское звание</span>
-            <span className="font-semibold text-slate-800 text-sm">Майор</span>
-          </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-            <span className="text-slate-400 block mb-1">Профиль</span>
-            <span className="font-semibold text-slate-800 text-sm">Тактическая подготовка</span>
-          </div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-            <span className="text-slate-400 block mb-1">Аудитория</span>
-            <span className="font-semibold text-slate-800 text-sm">Кабинет 204</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Читаемые дисциплины и кураторство */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white border border-surface-border rounded-xl p-5 shadow-xs flex flex-col justify-between">
+        <dl className="my-4 grid gap-3 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <BookMarked className="w-5 h-5 text-military-blue" />
-                <h3 className="font-bold text-sm text-navy-deep">Преподаваемые дисциплины</h3>
-              </div>
-              <button
-                type="button"
-                onClick={onNavigateToCourses}
-                className="text-xs text-military-blue hover:underline font-medium"
-              >
-                К курсам →
-              </button>
-            </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-slate-800 block">Тактическая подготовка</span>
-                  <span className="text-[11px] text-slate-400">108 академических часов • 14 тем</span>
-                </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-military-blue border border-blue-200">
-                  Активен
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-slate-800 block">Огневая подготовка</span>
-                  <span className="text-[11px] text-slate-400">72 академических часа • 8 тем</span>
-                </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-military-blue border border-blue-200">
-                  Активен
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-slate-800 block">Общевоинские уставы ВС РФ</span>
-                  <span className="text-[11px] text-slate-400">54 академических часа • 6 тем</span>
-                </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-military-blue border border-blue-200">
-                  Активен
-                </span>
-              </div>
-            </div>
+            <dt className="text-content-secondary">Логин</dt>
+            <dd className="font-semibold text-navy-deep [overflow-wrap:anywhere]">{user.login}</dd>
           </div>
-        </div>
-
-        {/* 3. Закрепленные группы */}
-        <div className="bg-white border border-surface-border rounded-xl p-5 shadow-xs">
-          <div className="flex items-center gap-2 mb-4">
-            <Users className="w-5 h-5 text-emerald-700" />
-            <h3 className="font-bold text-sm text-navy-deep">Учебные группы</h3>
+          <div>
+            <dt className="text-content-secondary">Подразделение</dt>
+            <dd className="font-semibold text-navy-deep [overflow-wrap:anywhere]">{user.unitOrDepartment || 'Не указано'}</dd>
           </div>
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="flex justify-between items-center mb-1">
-                <span className="font-bold text-slate-800">Группа 141 (Связь)</span>
-                <span className="text-[11px] text-slate-500">28 курсантов</span>
-              </div>
-              <span className="text-slate-500 block text-[11px]">Староста: Курсант Васильев М. И.</span>
-            </div>
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="flex justify-between items-center mb-1">
-                <span className="font-bold text-slate-800">Группа 142 (Связь)</span>
-                <span className="text-[11px] text-slate-500">30 курсантов</span>
-              </div>
-              <span className="text-slate-500 block text-[11px]">Староста: Курсант Николаев Д. С.</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        </dl>
+        <button type="button" onClick={onNavigateToCourses} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-surface-border px-3 text-sm font-semibold text-military-blue hover:bg-blue-50">
+          <BookMarked className="h-4 w-4" aria-hidden="true" /> Перейти к курсам
+        </button>
+      </section>
 
       <ChangePasswordForm />
     </div>

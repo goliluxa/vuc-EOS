@@ -8,7 +8,6 @@ interface CadetLessonItemProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   onPreviewMaterial: (material: LessonMaterial, lessonTitle: string) => void;
-  onDownloadMaterial: (material: LessonMaterial) => void;
   isTeacher?: boolean;
 }
 
@@ -17,7 +16,6 @@ export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
   isExpanded,
   onToggleExpand,
   onPreviewMaterial,
-  onDownloadMaterial,
   isTeacher = false,
 }) => {
   const lessonStatus = lesson.status || 'published';
@@ -47,7 +45,7 @@ export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-xs sm:text-sm font-bold text-navy-deep">
+              <h3 className="text-sm font-bold text-navy-deep [overflow-wrap:anywhere]">
                 Занятие {lesson.number}. {lesson.title}
               </h3>
               {isLockedForCadet && (
@@ -66,7 +64,7 @@ export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
 
         <div className="flex items-center gap-3 shrink-0">
           <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md hidden sm:inline-block">
-            {lesson.materials.length} файл(ов)
+            Материалов: {lesson.materials.length}
           </span>
 
           <div className="w-6 h-6 rounded-md bg-slate-100 flex items-center justify-center text-slate-600 group-hover:bg-slate-200 transition-colors">
@@ -131,7 +129,6 @@ export const CadetLessonItem: React.FC<CadetLessonItemProps> = ({
                 key={mat.id}
                 material={mat}
                 onPreview={(m) => onPreviewMaterial(m, `Занятие ${lesson.number}. ${lesson.title}`)}
-                onDownload={onDownloadMaterial}
               />
             ))}
             {!lesson.materials.length && <p className="text-sm text-content-secondary">Материалы пока не добавлены.</p>}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { CadetSidebar, CadetLmsSection } from './CadetSidebar';
 import { CadetTopbar } from './CadetTopbar';
@@ -23,9 +23,37 @@ export const CadetLmsPage: React.FC = () => {
   const section = params.get('section');
   const sections: CadetLmsSection[] = isCadet
     ? ['schedule', 'courses', 'grades', 'profile']
-    : ['schedule', 'courses', 'grades', 'storage', 'profile', 'events', 'personnel'];
+    : ['schedule', 'courses', 'storage', 'profile', 'events'];
+  if (isAdmin) sections.push('personnel');
   const activeSection = sections.find((item) => item === section) ?? (isCadet ? 'schedule' : 'courses');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const mobileMenu = useRef<HTMLDialogElement>(null);
+
+  const closeMobileMenu = useCallback(() => {
+    mobileMenu.current?.close();
+    setIsMobileMenuOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const dialog = mobileMenu.current;
+    if (!isMobileMenuOpen || !dialog) return;
+
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    if (desktop.matches) {
+      closeMobileMenu();
+      return;
+    }
+    const handleResize = (event: MediaQueryListEvent) => {
+      if (event.matches) closeMobileMenu();
+    };
+
+    dialog.showModal();
+    desktop.addEventListener('change', handleResize);
+    return () => {
+      desktop.removeEventListener('change', handleResize);
+      dialog.close();
+    };
+  }, [closeMobileMenu, isMobileMenuOpen]);
 
   const handleLogout = () => {
     void logout().then(() => navigate('/')).catch(() => window.alert('Не удалось выйти. Повторите попытку.'));
@@ -42,11 +70,11 @@ export const CadetLmsPage: React.FC = () => {
       case 'courses':
         return 'Курсы военной подготовки';
       case 'grades':
-        return 'Электронная зачётная книжка и успеваемость';
+        return 'Успеваемость';
       case 'storage':
         return 'Облачное файловое хранилище ВУЦ';
       case 'profile':
-        return isCadet ? 'Личный профиль курсанта' : 'Личный профиль преподавателя';
+        return 'Личный профиль';
       case 'events':
         return 'Военные мероприятия и смотры';
       case 'personnel':
@@ -59,7 +87,7 @@ export const CadetLmsPage: React.FC = () => {
   return (
     <div className="min-h-screen flex bg-surface-bg text-content-primary">
       {/* Desktop Sidebar */}
-      <div className="hidden lg:block shrink-0 sticky top-0 h-screen z-30">
+      <div className="sticky top-0 z-30 hidden h-screen shrink-0 overflow-y-auto lg:block">
         <CadetSidebar
           activeSection={activeSection}
           onSelectSection={handleSelectSection}
@@ -67,29 +95,30 @@ export const CadetLmsPage: React.FC = () => {
         />
       </div>
 
-      {/* Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Мобильное меню LMS"
+        <dialog
+          id="cadet-mobile-menu"
+          ref={mobileMenu}
+          aria-label="Меню учебного портала"
+          className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-64 max-w-full overflow-y-auto overscroll-contain border-0 bg-white p-0 backdrop:bg-navy-deep/60 lg:hidden"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeMobileMenu();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeMobileMenu();
+          }}
         >
-          <div
-            className="fixed inset-0 bg-navy-deep/60 backdrop-blur-xs transition-opacity"
-            onClick={() => setIsMobileMenuOpen(false)}
+          <CadetSidebar
+            activeSection={activeSection}
+            userRole={currentCadet?.role}
+            onCloseMobileMenu={closeMobileMenu}
+            onSelectSection={(selected) => {
+              handleSelectSection(selected);
+              closeMobileMenu();
+            }}
           />
-          <div className="relative z-10 h-full w-64 bg-white animate-slide-up">
-            <CadetSidebar
-              activeSection={activeSection}
-              userRole={currentCadet?.role}
-              onSelectSection={(sec) => {
-                handleSelectSection(sec);
-                setIsMobileMenuOpen(false);
-              }}
-            />
-          </div>
-        </div>
+        </dialog>
       )}
 
       {/* Main Workspace Area */}
@@ -98,6 +127,7 @@ export const CadetLmsPage: React.FC = () => {
           title={getSectionTitle()}
           description=""
           cadet={currentCadet}
+          isMobileMenuOpen={isMobileMenuOpen}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           onLogout={handleLogout}
         />
@@ -121,8 +151,8 @@ export const CadetLmsPage: React.FC = () => {
               instructorName={currentCadet?.fullName}
             />
           )}
-          {activeSection === 'grades' && (
-            <CadetZachetkaSection />
+          {activeSection === 'grades' && isCadet && (
+            <CadetZachetkaSection key={currentCadet.id} />
           )}
           {activeSection === 'storage' && !isCadet && (
             <CadetStorageSection />

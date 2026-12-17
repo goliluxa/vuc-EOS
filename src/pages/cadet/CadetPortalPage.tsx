@@ -6,6 +6,7 @@ import { BrandLogo } from '../../components/BrandLogo';
 import { BackgroundPattern } from '../../components/BackgroundPattern';
 import { useAuth } from '../../context/AuthContext';
 import { roleLabels } from '../../types/admin';
+import { sessionAssignment } from '../../types/cadet';
 
 export const CadetPortalPage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export const CadetPortalPage: React.FC = () => {
   const isAdmin = currentUser?.role === 'admin';
 
   if (!currentUser) return null;
+  const assignment = sessionAssignment(currentUser);
 
   const handleLogout = () => {
     void logout().then(() => navigate('/')).catch(() => window.alert('Не удалось выйти. Повторите попытку.'));
@@ -29,17 +31,16 @@ export const CadetPortalPage: React.FC = () => {
           <BrandLogo size="sm" asLink={false} />
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-surface-border text-xs">
-              <div className="w-7 h-7 rounded-full bg-blue-50 text-military-blue flex items-center justify-center font-bold">
+            <div className="hidden min-w-0 items-center gap-2 border-l border-surface-border pl-3 text-xs sm:flex">
+              <div className="w-7 h-7 shrink-0 rounded-full bg-blue-50 text-military-blue flex items-center justify-center font-bold">
                 <User className="w-3.5 h-3.5" />
               </div>
-              <div className="flex flex-col text-left">
-                <span className="font-semibold text-navy-deep leading-tight">
-                  {currentUser?.fullName || 'Курсант ВУЦ'}
+              <div className="flex min-w-0 max-w-48 flex-col text-left lg:max-w-64">
+                <span className="truncate font-semibold text-navy-deep leading-tight" title={currentUser.fullName}>
+                  {currentUser.fullName}
                 </span>
-                <span className="text-[11px] text-content-secondary leading-tight">
-                  {currentUser.unitOrDepartment || currentUser.studyGroup || 'Учебный портал ВУЦ'}
-                  <span className="mx-1 text-slate-300">•</span>
+                <span className="truncate text-[11px] text-content-secondary leading-tight" title={assignment || undefined}>
+                  {assignment && <>{assignment}<span className="mx-1 text-slate-300" aria-hidden="true">•</span></>}
                   <span className="font-medium text-military-blue">
                     {roleLabels[currentUser.role]}
                   </span>
@@ -50,7 +51,7 @@ export const CadetPortalPage: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-military-red hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors"
+              className="inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-military-red hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors"
               title="Завершить сеанс"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -81,7 +82,7 @@ export const CadetPortalPage: React.FC = () => {
                 <GraduationCap className="w-6 h-6" />
               </div>
               <div className="mb-2">
-                <h2 className="text-lg font-bold text-navy-deep group-hover:text-military-red transition-colors whitespace-nowrap">
+                <h2 className="text-lg font-bold text-navy-deep group-hover:text-military-red transition-colors">
                   {isAdmin ? 'Учебный портал ВУЦ' : isTeacher ? 'Учебный процесс' : 'Учебная программа'}
                 </h2>
               </div>
@@ -95,7 +96,7 @@ export const CadetPortalPage: React.FC = () => {
             </div>
 
             <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-military-red group-hover:text-military-redHover transition-colors pt-3 border-t border-surface-border/60">
-              <span>{isAdmin ? 'Войти в портал' : isTeacher ? 'Войти в портал' : 'Перейти к программе'}</span>
+              <span>{isAdmin || isTeacher ? 'Войти в портал' : 'Перейти к программе'}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </div>
           </button>
@@ -111,7 +112,7 @@ export const CadetPortalPage: React.FC = () => {
                 <BookOpen className="w-6 h-6" />
               </div>
               <div className="mb-2">
-                <h2 className="text-lg font-bold text-navy-deep group-hover:text-military-blue transition-colors whitespace-nowrap">
+                <h2 className="text-lg font-bold text-navy-deep group-hover:text-military-blue transition-colors">
                   Электронная библиотека
                 </h2>
               </div>
@@ -121,7 +122,7 @@ export const CadetPortalPage: React.FC = () => {
             </div>
 
             <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-military-blue group-hover:text-navy-brand transition-colors pt-3 border-t border-surface-border/60">
-              <span>Открыть библиотеку в новой вкладке</span>
+              <span>Открыть библиотеку</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </div>
           </Link>

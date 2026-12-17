@@ -35,11 +35,13 @@ def migrate_existing_data(engine: Engine) -> None:
                     user.status = "active"
                 if user.unit_or_department is None:
                     user.unit_or_department = ""
-                if user.role == "cadet" and "study_group" not in columns:
-                    group = re.match(r"^Группа\s+([^()]+)", user.unit_or_department, re.IGNORECASE)
-                    platoon = re.match(r"^Взвод\s+([^()]+)", user.unit_or_department, re.IGNORECASE)
-                    if group:
-                        user.study_group = group[1].strip()
-                    if platoon:
-                        user.platoon = platoon[1].strip()
+                if user.role == "cadet":
+                    if "study_group" not in columns:
+                        group = re.match(r"^Группа\s+([^()]+)", user.unit_or_department, re.IGNORECASE)
+                        if group:
+                            user.study_group = group[1].strip()
+                    if "platoon" not in columns:
+                        platoon = re.match(r"^Взвод\s+([^()]+)", user.unit_or_department, re.IGNORECASE)
+                        if platoon:
+                            user.platoon = platoon[1].strip()
             db.flush()

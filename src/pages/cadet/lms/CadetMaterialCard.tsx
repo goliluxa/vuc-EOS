@@ -1,18 +1,18 @@
 import React from 'react';
-import { FileText, Download, Eye, Presentation, FileCheck } from 'lucide-react';
+import { FileText, ExternalLink, Info, Presentation, FileCheck } from 'lucide-react';
 import { LessonMaterial } from '../../../types/cadet';
+import { materialHref } from '../../../services/courseService';
 
 interface CadetMaterialCardProps {
   material: LessonMaterial;
   onPreview: (material: LessonMaterial) => void;
-  onDownload: (material: LessonMaterial) => void;
 }
 
 export const CadetMaterialCard: React.FC<CadetMaterialCardProps> = ({
   material,
   onPreview,
-  onDownload,
 }) => {
+  const href = materialHref(material.url);
   const isPresentation = material.type === 'presentation';
   const isTest = material.type === 'test';
 
@@ -56,7 +56,7 @@ export const CadetMaterialCard: React.FC<CadetMaterialCardProps> = ({
       <div className="flex items-start gap-3 min-w-0">
         {getIconWrapper()}
         <div className="min-w-0">
-          <h4 className="text-xs sm:text-sm font-bold text-navy-deep leading-snug truncate">
+          <h4 className="text-xs sm:text-sm font-bold text-navy-deep leading-snug [overflow-wrap:anywhere]">
             {material.title}
           </h4>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-content-secondary mt-1">
@@ -75,23 +75,23 @@ export const CadetMaterialCard: React.FC<CadetMaterialCardProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+      <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:shrink-0 sm:self-auto">
         <button
           type="button"
           onClick={() => onPreview(material)}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-navy-deep bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors"
-          title="Быстрый просмотр описания материала"
+          className="inline-flex min-h-11 items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-navy-deep bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors"
+          aria-label={`О файле: ${material.title}`}
         >
-          <Eye className="w-3.5 h-3.5 text-slate-500" />
-          <span>Просмотр</span>
+          <Info className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+          <span>О файле</span>
         </button>
 
-        {material.url ? (
-          <button type="button" onClick={() => onDownload(material)} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-military-blue px-3 text-xs font-bold text-white hover:bg-navy-deep">
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Открыть материал «${material.title}» в новой вкладке`} className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-military-blue px-3 text-xs font-bold text-white hover:bg-navy-deep">
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Открыть материал</span>
-          </button>
-        ) : <span className="text-xs text-content-secondary">Файл не прикреплён</span>}
+          </a>
+        ) : <span className="text-xs text-content-secondary">{material.url ? 'Ссылка недоступна' : 'Файл не прикреплён'}</span>}
       </div>
     </div>
   );

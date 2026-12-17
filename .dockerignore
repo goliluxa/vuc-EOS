@@ -5,6 +5,15 @@ dist
 .DS_Store
 screenshots
 *.local
+**/.env
+**/.env.*
+**/storage_data
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/.venv
+**/__pycache__
+old
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

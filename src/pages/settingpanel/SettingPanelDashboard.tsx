@@ -19,7 +19,6 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
   adminUsername,
   adminRoleLabel,
 }) => {
-  const [activeTab] = useState<'users'>('users');
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [issue, setIssue] = useState('');
@@ -59,31 +58,20 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
               title="Вернуться на экран навигации"
             >
               <BrandLogo size="sm" asLink={false} />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold uppercase tracking-wider text-military-red leading-tight">
-                  Учебный портал ВУЦ
-                </span>
-                <span className="text-[11px] text-content-secondary leading-tight">
-                  Панель управления
-                </span>
-              </div>
             </Link>
           </div>
 
           {/* Sidebar Navigation */}
           <nav className="p-2 space-y-1">
-            <button
-              type="button"
-              className="w-full flex items-center justify-between px-3 py-2 rounded-md text-xs sm:text-sm bg-blue-50/90 text-military-blue font-semibold border border-blue-200/70 shadow-xs cursor-default"
-            >
+            <div aria-current="page" className="flex items-center justify-between px-3 py-2 rounded-md text-sm bg-blue-50 text-military-blue font-semibold border border-blue-200">
               <div className="flex items-center gap-3">
                 <Users className="w-4 h-4 text-military-blue" />
-                <span>Управление пользователями</span>
+                <span>Личный состав</span>
               </div>
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
                 {users.length}
               </span>
-            </button>
+            </div>
 
           </nav>
         </div>
@@ -104,24 +92,27 @@ export const SettingPanelDashboard: React.FC<SettingPanelDashboardProps> = ({
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
         <header className="w-full bg-white border-b border-surface-border sticky top-0 z-20 shadow-xs">
-          <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="px-3 sm:px-6 min-h-16 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4 text-military-red" />
+              <Link to="/portal" aria-label="В главное меню" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-military-blue hover:bg-blue-50 lg:hidden">
+                <ArrowLeft className="w-5 h-5" />
+              </Link>
+              <Shield className="hidden lg:block w-4 h-4 text-military-red" />
               <h1 className="text-sm sm:text-base font-bold text-navy-deep">
-                {activeTab === 'users' ? 'Личный состав ВУЦ' : activeTab === 'courses' ? 'Единый фонд учебных курсов' : activeTab === 'events' ? 'План военных мероприятий' : 'Облачное хранилище документов'}
+                Личный состав ВУЦ
               </h1>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-semibold text-navy-deep">{adminUsername}</span>
-                <span className="text-content-secondary/70 font-medium">({adminRoleLabel || 'Начальник ВУЦ'})</span>
+              <div className="hidden sm:flex items-center gap-2 text-xs">
+                <span className="max-w-40 truncate font-semibold text-navy-deep">{adminUsername}</span>
+                <span className="text-content-secondary font-medium">({adminRoleLabel || 'Администратор'})</span>
               </div>
 
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-military-red hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-military-red hover:bg-red-50 border border-transparent hover:border-red-200 rounded-md transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Выйти</span>

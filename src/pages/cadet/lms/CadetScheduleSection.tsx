@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { errorMessage } from '../../../services/api';
-import { monday, ScheduleAudiences, ScheduleEntry, scheduleService, shiftDay } from '../../../services/scheduleService';
+import { monday, ScheduleAudiences, ScheduleEntry, scheduleService, shiftDay, todayInMoscow } from '../../../services/scheduleService';
 import { CadetSessionRow } from './CadetSessionRow';
 import { ScheduleEditor } from './ScheduleEditor';
 
@@ -20,7 +20,9 @@ export function CadetScheduleSection({ canEdit }: { canEdit: boolean }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    scheduleService.list(week, controller.signal).then(setEntries).catch((error: unknown) => {
+    scheduleService.list(week, controller.signal).then((upcoming) => {
+      if (!controller.signal.aborted) setEntries(upcoming);
+    }).catch((error: unknown) => {
       if (!controller.signal.aborted) setIssue(errorMessage(error));
     });
     return () => controller.abort();
@@ -50,6 +52,8 @@ export function CadetScheduleSection({ canEdit }: { canEdit: boolean }) {
     setVersion(value => value + 1);
   };
   const days = Array.from(new Set(entries?.map(entry => entry.day) ?? []));
+  const today = todayInMoscow();
+  const editorDay = monday(today) === week ? today : week;
 
   return (
     <section aria-labelledby="schedule-title" className="space-y-4 rounded-xl border border-surface-border bg-white p-3 sm:p-5">
@@ -66,7 +70,7 @@ export function CadetScheduleSection({ canEdit }: { canEdit: boolean }) {
         <button type="button" aria-label="Следующая неделя" onClick={() => changeWeek(shiftDay(week, 7))} className="grid h-11 w-11 place-items-center rounded-lg border border-surface-border text-military-blue"><ChevronRight className="h-5 w-5" /></button>
         <button type="button" onClick={() => changeWeek(monday())} className="min-h-11 rounded-lg px-2 text-sm font-medium text-military-blue hover:bg-blue-50">Текущая неделя</button>
       </div>
-      {editor && <ScheduleEditor key={editor === 'new' ? 'new' : editor.id} entry={editor === 'new' ? undefined : editor} day={week} audiences={audiences} onClose={() => setEditor(null)} onSaved={saved} />}
+      {editor && <ScheduleEditor key={editor === 'new' ? 'new' : editor.id} entry={editor === 'new' ? undefined : editor} day={editorDay} audiences={audiences} onClose={() => setEditor(null)} onSaved={saved} />}
       {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
       {issue && <p role="alert" className="text-sm text-military-red">{issue} <button type="button" className="underline" onClick={() => { setIssue(''); setVersion(value => value + 1); }}>Повторить</button></p>}
       {!issue && entries === null && <p role="status" className="text-sm text-content-secondary">Загружаем расписание…</p>}

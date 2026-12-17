@@ -57,6 +57,9 @@ export const courseService = {
   archiveLesson(courseId: string, lessonId: string) {
     return apiRequest<CadetCourse>(lessonPath(courseId, lessonId), { method: 'DELETE' });
   },
+  restoreLesson(courseId: string, lessonId: string) {
+    return post<CadetCourse>(`${lessonPath(courseId, lessonId)}/restore`);
+  },
   moveLesson(courseId: string, lessonId: string, direction: 'up' | 'down') {
     return post<CadetCourse>(`${lessonPath(courseId, lessonId)}/move?direction=${direction}`);
   },
@@ -87,8 +90,14 @@ export function groupCourseLessons(course: CadetCourse) {
   return groups;
 }
 
-export function openMaterial(material: { url?: string | null }) {
-  if (!material.url) return;
-  const url = new URL(material.url);
-  if (url.protocol === 'https:' || url.protocol === 'http:') window.open(url.href, '_blank', 'noopener,noreferrer');
+export function materialHref(url: LessonMaterial['url']): string | undefined {
+  if (!url) return;
+  try {
+    const parsed = new URL(url);
+    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.username && !parsed.password) {
+      return parsed.href;
+    }
+  } catch {
+    return undefined;
+  }
 }

@@ -1,189 +1,101 @@
-import React, { useState } from 'react';
-import { Award, BookOpen, CheckCircle, Clock, GraduationCap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { errorMessage } from '../../../services/api';
 import { gradeService } from '../../../services/gradeService';
-import { ZachetkaRecord, GradeValue } from '../../../types/cadet';
+import type { ZachetkaRecord } from '../../../types/cadet';
 
-type SemesterTab = 'all' | 1 | 2 | 3 | 4 | 5;
+export function CadetZachetkaSection() {
+  const [records, setRecords] = useState<ZachetkaRecord[] | null>(null);
+  const [activeSemester, setActiveSemester] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
-export const CadetZachetkaSection: React.FC = () => {
-  const [records] = useState<ZachetkaRecord[]>(() => gradeService.getRecords());
-  const [activeTab, setActiveTab] = useState<SemesterTab>(3); // 3 семестр по умолчанию
+  useEffect(() => {
+    const request = new AbortController();
+    gradeService.getRecords(request.signal).then((grades) => {
+      if (!request.signal.aborted) setRecords(grades);
+    }).catch((failure: unknown) => {
+      if (!request.signal.aborted) setError(errorMessage(failure));
+    });
+    return () => request.abort();
+  }, [attempt]);
 
-  const filteredRecords = records.filter((r) => {
-    if (activeTab === 'all') return true;
-    return r.semester === activeTab;
-  });
-
-  // Расчёт среднего балла (только по сданным диф. зачётам и экзаменам)
-  const passedGrades = records.filter((r) => r.numericGrade !== undefined);
-  const avgGrade = passedGrades.length > 0
-    ? (passedGrades.reduce((sum, r) => sum + (r.numericGrade || 0), 0) / passedGrades.length).toFixed(1)
-    : '—';
-
-  const totalHours = records.reduce((sum, r) => sum + r.hours, 0);
-  const passedCount = records.filter((r) => r.grade !== 'Не зачтено').length;
-
-  const getGradeBadge = (grade: GradeValue) => {
-    switch (grade) {
-      case 'Отлично':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Отлично (5)
-          </span>
-        );
-      case 'Хорошо':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-military-blue border border-blue-200">
-            Хорошо (4)
-          </span>
-        );
-      case 'Удовлетворительно':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-            Удовл. (3)
-          </span>
-        );
-      case 'Зачтено':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Зачтено
-          </span>
-        );
-      case 'Не зачтено':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-            Не сдавалось
-          </span>
-        );
-    }
-  };
+  const semesters = Array.from(new Set(
+    records?.flatMap(({ semester }) => semester === null ? [] : [semester]),
+  )).sort((a, b) => a - b);
+  const visibleRecords = records?.filter(({ semester }) => activeSemester === null || semester === activeSemester);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 animate-fade-in pb-12">
-      {/* Сводные показатели зачётки */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-surface-border rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
-            <Award className="w-4 h-4 text-amber-500" />
-            <span>Средний балл</span>
-          </div>
-          <div className="text-xl font-bold text-navy-deep">{avgGrade} <span className="text-xs text-slate-400 font-normal">/ 5.0</span></div>
-        </div>
-
-        <div className="bg-white border border-surface-border rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
-            <span>Сдано дисциплин</span>
-          </div>
-          <div className="text-xl font-bold text-navy-deep">{passedCount} <span className="text-xs text-slate-400 font-normal">из {records.length}</span></div>
-        </div>
-
-        <div className="bg-white border border-surface-border rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
-            <Clock className="w-4 h-4 text-military-blue" />
-            <span>Учебных часов</span>
-          </div>
-          <div className="text-xl font-bold text-navy-deep">{totalHours} <span className="text-xs text-slate-400 font-normal">ч</span></div>
-        </div>
-
-        <div className="bg-white border border-surface-border rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-slate-400 text-xs font-medium mb-1">
-            <GraduationCap className="w-4 h-4 text-purple-600" />
-            <span>Аттестация</span>
-          </div>
-          <div className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded inline-block mt-0.5">
-            Допущен к сессии
-          </div>
-        </div>
-      </div>
-
-      {/* Табы выбора семестров */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {([
-          { id: 1, label: '1 семестр' },
-          { id: 2, label: '2 семестр' },
-          { id: 3, label: '3 семестр (Текущий)' },
-          { id: 4, label: '4 семестр' },
-          { id: 5, label: 'Сборы и ИГА' },
-          { id: 'all', label: 'Все семестры' },
-        ] as const).map((tab) => {
-          const active = activeTab === tab.id;
-          return (
+      {semesters.length > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Фильтр по семестру">
+          {[null, ...semesters].map((semester) => (
             <button
-              key={tab.id}
+              key={semester ?? 'all'}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                active
-                  ? 'bg-military-blue text-white border-military-blue shadow-2xs'
-                  : 'bg-white text-content-secondary border-surface-border hover:bg-slate-50'
+              aria-pressed={activeSemester === semester}
+              onClick={() => setActiveSemester(semester)}
+              className={`min-h-11 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                activeSemester === semester
+                  ? 'bg-military-blue text-white border-military-blue'
+                  : 'bg-white text-slate-600 border-surface-border hover:bg-slate-50'
               }`}
             >
-              {tab.label}
+              {semester === null ? 'Все семестры' : `${semester} семестр`}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
-      {/* Академическая ведомость / Таблица дисциплин */}
-      <div className="bg-white border border-surface-border rounded-xl shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-surface-border flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-military-blue" />
-            <h2 className="text-sm sm:text-base font-bold text-navy-deep">
-              {activeTab === 'all'
-                ? 'Сводная зачётная ведомость за весь период обучения'
-                : activeTab === 5
-                ? 'Учебные сборы и Государственная аттестация'
-                : `Ведомость промежуточной аттестации (${activeTab} семестр)`}
-            </h2>
-          </div>
-          <span className="text-xs text-slate-400 font-medium">
-            Дисциплин: {filteredRecords.length}
-          </span>
+      <section className="bg-white border border-surface-border rounded-xl shadow-xs overflow-hidden" aria-labelledby="grade-heading">
+        <div className="px-5 py-4 border-b border-surface-border flex items-center gap-2">
+          <BookOpen className="w-5 h-5 shrink-0 text-military-blue" aria-hidden="true" />
+          <h2 id="grade-heading" className="text-sm sm:text-base font-bold text-navy-deep">Зачётная ведомость</h2>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-slate-50 border-b border-surface-border text-slate-500 uppercase text-[11px] font-semibold tracking-wider">
+        {error ? (
+          <div className="px-5 py-8 text-center text-sm text-slate-600">
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setAttempt((previous) => previous + 1);
+              }}
+              className="min-h-11 mt-2 px-4 rounded-lg border border-surface-border font-semibold text-military-blue hover:bg-slate-50"
+            >
+              Повторить
+            </button>
+          </div>
+        ) : !visibleRecords?.length ? (
+          <p role="status" className="px-5 py-8 text-center text-sm text-slate-600">
+            {records === null ? 'Загрузка оценок…' : 'Оценки пока не внесены'}
+          </p>
+        ) : (
+          <table className="w-full table-fixed text-left text-xs sm:text-sm">
+            <thead className="bg-slate-50 border-b border-surface-border text-slate-600">
               <tr>
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Наименование дисциплины</th>
-                <th className="px-4 py-3">Семестр</th>
-                <th className="px-4 py-3">Форма контроля</th>
-                <th className="px-4 py-3">Часы</th>
-                <th className="px-4 py-3">Оценка / Результат</th>
-                <th className="px-4 py-3">Дата сдачи</th>
-                <th className="px-4 py-3">Преподаватель</th>
+                <th scope="col" className="px-3 sm:px-5 py-3">Дисциплина</th>
+                <th scope="col" className="w-16 px-1 py-3 text-center sm:w-24">Семестр</th>
+                <th scope="col" className="w-28 px-2 py-3 sm:w-44 sm:px-5">Оценка</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-surface-border bg-white">
-              {filteredRecords.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
-                    В выбранном семестре дисциплины не найдены
+            <tbody className="divide-y divide-surface-border">
+              {visibleRecords.map(({ id, subject, semester, grade_val }) => (
+                <tr key={id} className="hover:bg-slate-50/70 transition-colors">
+                  <th scope="row" className="px-3 sm:px-5 py-3 font-semibold text-navy-deep [overflow-wrap:anywhere]">{subject}</th>
+                  <td className="px-1 py-3 text-center text-slate-600 [overflow-wrap:anywhere]">{semester ?? '—'}</td>
+                  <td className="px-2 sm:px-5 py-3">
+                    <span className="inline-block max-w-full rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-semibold text-military-blue [overflow-wrap:anywhere]">
+                      {grade_val}
+                    </span>
                   </td>
                 </tr>
-              ) : (
-                filteredRecords.map((r, idx) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3 text-slate-400 font-mono text-xs">{idx + 1}</td>
-                    <td className="px-4 py-3 font-semibold text-navy-deep">{r.subject}</td>
-                    <td className="px-4 py-3 text-slate-500">
-                      {r.semester === 5 ? 'Сборы' : `${r.semester} сем.`}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600 font-medium">{r.controlKind}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">{r.hours} ч</td>
-                    <td className="px-4 py-3">{getGradeBadge(r.grade)}</td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">{r.passedDate}</td>
-                    <td className="px-4 py-3 text-slate-600 text-xs">{r.instructor}</td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
-};
+}

@@ -11,7 +11,7 @@ class User(Base):
     login = Column(String(64), unique=True, index=True, nullable=False)
     full_name = Column(String(255), nullable=False)
     role = Column(String(32), nullable=False, default="cadet")
-    unit_or_department = Column(String(128), default="Группа 141")
+    unit_or_department = Column(String(128), default="")
     password = Column(String(128), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     status = Column(String(32), default="active")

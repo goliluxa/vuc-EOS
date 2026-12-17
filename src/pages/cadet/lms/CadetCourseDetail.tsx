@@ -7,7 +7,7 @@ import { CadetMaterialPreviewModal } from './CadetMaterialPreviewModal';
 import { AddLessonModal } from './AddLessonModal';
 import { CreateCourseModal } from './CreateCourseModal';
 import { errorMessage } from '../../../services/api';
-import { courseService, groupCourseLessons, openMaterial } from '../../../services/courseService';
+import { courseService, groupCourseLessons } from '../../../services/courseService';
 
 interface CadetCourseDetailProps {
   course: CadetCourse;
@@ -82,6 +82,7 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
   };
 
   const groups = groupCourseLessons(course);
+  const archivedLessons = course.archivedLessons ?? [];
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -251,7 +252,6 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
               onPreviewMaterial={(material, lessonTitle) =>
                 setPreviewMaterial({ material, lessonTitle })
               }
-              onDownloadMaterial={openMaterial}
             />
             {isEditMode && (
               <div className="mt-1 flex flex-wrap items-center gap-2 px-2">
@@ -334,6 +334,37 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
         </div>
       </div>
 
+      {isEditMode && (
+        <details className="rounded-xl border border-surface-border bg-white px-4">
+          <summary className="min-h-11 cursor-pointer pt-3 text-sm font-semibold text-navy-deep">
+            Архив тем ({archivedLessons.length})
+          </summary>
+          {archivedLessons.length === 0 ? (
+            <p className="pb-4 text-sm text-content-secondary">Архивированных тем пока нет.</p>
+          ) : (
+            <ul className="divide-y divide-surface-border border-t border-surface-border">
+              {archivedLessons.map((lesson) => (
+                <li key={lesson.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                  <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+                    <p className="text-sm font-semibold text-navy-deep">{lesson.title}</p>
+                    <p className="text-sm text-content-secondary">{course.sections?.find((section) => section.id === lesson.sectionId)?.title ?? 'Темы дисциплины'}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    aria-label={`Вернуть тему «${lesson.title}» в черновики`}
+                    className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-semibold text-military-blue"
+                    onClick={() => void mutate(() => courseService.restoreLesson(course.id, lesson.id), 'Тема возвращена в черновики.').catch(() => undefined)}
+                  >
+                    Вернуть в черновики
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
+
       {/* Bottom Navigation & Summary Bar */}
       <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-xl border border-surface-border shadow-xs">
         <button
@@ -356,7 +387,6 @@ export const CadetCourseDetail: React.FC<CadetCourseDetailProps> = ({
           material={previewMaterial.material}
           lessonTitle={previewMaterial.lessonTitle}
           onClose={() => setPreviewMaterial(null)}
-          onDownload={openMaterial}
         />
       )}
 

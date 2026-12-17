@@ -4,6 +4,8 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 LessonStatus = Literal["published", "draft", "scheduled"]
+MAX_COURSE_SECTIONS = 300
+MAX_ACTIVE_LESSONS = 1000
 
 
 class CatalogModel(BaseModel):
@@ -69,6 +71,12 @@ class LessonData(LessonInput):
     number: int
 
 
+class ArchivedLesson(CatalogModel):
+    id: str
+    title: str
+    sectionId: str | None = None
+
+
 class CourseInput(CatalogModel):
     code: str = Field(min_length=1, max_length=32)
     title: str = Field(min_length=1, max_length=255)
@@ -81,9 +89,15 @@ class CourseInput(CatalogModel):
 class CourseData(CourseInput):
     id: str
     completedHours: int = 0
-    sections: list[Section] = Field(default_factory=list, max_length=300)
-    lessons: list[LessonData] = Field(default_factory=list, max_length=1000)
+    sections: list[Section] = Field(default_factory=list)
+    lessons: list[LessonData] = Field(default_factory=list)
+    archivedLessons: list[ArchivedLesson] = Field(default_factory=list)
     isDraft: bool = False
+
+
+class CourseImport(CourseData):
+    sections: list[Section] = Field(default_factory=list, max_length=MAX_COURSE_SECTIONS)
+    lessons: list[LessonData] = Field(default_factory=list, max_length=MAX_ACTIVE_LESSONS)
 
 
 class CourseOverview(CatalogModel):

@@ -35,6 +35,14 @@ class SessionUserOut(UserOut):
     phone: str | None
     email: str | None
 
+class CadetGradeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    subject: str
+    grade_val: str
+    semester: int | None
+
 class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
